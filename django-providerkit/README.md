@@ -31,8 +31,8 @@ INSTALLED_APPS = [
 ## Development
 
 ```bash
-./service.py dev install-dev
-./service.py dev test
+pip install -e ".[test]"
+python -m pytest
 ```
 
 ## License

@@ -40,7 +40,7 @@
 
 ### Model Development
 
-- **Model inheritance**: Provider models must inherit from `ProviderModel` or `ServiceModel`
+- **Model inheritance**: Provider models must inherit from `ProviderkitModel` or `ProviderServiceModel`
 - **Meta.managed = False**: All virtual models must have `managed = False` in Meta
 - **Field mapping**: Use `fields_associations` to map ProviderKit field types to Django model fields
 - **ProviderKit integration**: Models use ProviderKit's field definitions and metadata

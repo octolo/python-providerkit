@@ -11,7 +11,6 @@ class ChinaAlphabetProvider(AlphabetProvider):
     name = "china_alphabet"
     display_name = "China Alphabet Provider"
     description = "Provider for Chinese alphabet (Hanzi characters)"
-    services = ["get_alphabet"]
     config_keys = ["CHINA_API_KEY", "CHINA_API_SECRET", "CHINA_ENCODING"]
     required_packages = ["chinese-alphabet", "hanzi-utils"]
     site_url = "https://www.gov.cn"

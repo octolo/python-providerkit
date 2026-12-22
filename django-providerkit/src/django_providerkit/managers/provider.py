@@ -8,10 +8,10 @@ class BaseProviderManager(VirtualManager):
     """Base manager for provider models."""
 
     package_name = "providerkit"
-    _providers_by_name = {}  # Cache providers by name
 
     def __init__(self, *args, **kwargs):
         self.package_name = kwargs.pop("package_name", "providerkit")
+        self._providers_by_name = {}
         super().__init__(*args, **kwargs)
 
     def get_data(self) -> list[Any]:

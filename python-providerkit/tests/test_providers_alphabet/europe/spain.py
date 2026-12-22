@@ -11,7 +11,6 @@ class SpainAlphabetProvider(AlphabetProvider):
     name = "spain_alphabet"
     display_name = "Spain Alphabet Provider"
     description = "Provider for Spanish alphabet (Latin with Ñ)"
-    services = ["get_alphabet"]
     config_keys = ["SPAIN_API_KEY", "SPAIN_REGION", "SPAIN_ENCODING"]
     required_packages = ["spanish-alphabet", "spanish-char-utils"]
     site_url = "https://www.lamoncloa.gob.es"

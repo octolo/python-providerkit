@@ -11,8 +11,8 @@ django-providerkit/
 │       ├── __init__.py       # Package exports and field associations
 │       ├── models/           # Django model definitions
 │       │   ├── __init__.py   # Model exports
-│       │   ├── provider.py  # ProviderModel
-│       │   └── service.py    # ServiceModel
+│       │   ├── provider.py  # ProviderkitModel
+│       │   └── service.py    # ProviderServiceModel
 │       ├── managers/         # Custom managers
 │       │   ├── __init__.py   # Manager exports
 │       │   ├── provider.py   # ProviderManager
@@ -47,8 +47,8 @@ django-providerkit/
 
 The `models/` directory contains Django model definitions:
 
-- **`provider.py`**: Defines `ProviderModel` - virtual model for providers
-- **`service.py`**: Defines `ServiceModel` - virtual model for provider services
+- **`provider.py`**: Defines `ProviderkitModel` - virtual model for providers
+- **`service.py`**: Defines `ProviderServiceModel` - virtual model for provider services
 - Models inherit from `VirtualModel` (no database tables)
 - Field definitions come from ProviderKit's field metadata
 
@@ -56,16 +56,16 @@ The `models/` directory contains Django model definitions:
 
 The `managers/` directory contains custom managers:
 
-- **`provider.py`**: `ProviderManager` - manager for provider models
-- **`service.py`**: `ServiceManager` - manager for service models
+- **`provider.py`**: `BaseProviderManager` - manager for provider models
+- **`service.py`**: `ProviderServiceManager` - manager for service models
 - Managers handle data loading from ProviderKit
 
 ### Admin Organization
 
 The `admin/` directory contains Django admin configurations:
 
-- **`provider.py`**: Admin configuration for ProviderModel
-- **`service.py`**: Admin configuration for ServiceModel
+- **`provider.py`**: Admin configuration for ProviderkitModel
+- **`service.py`**: Admin configuration for ProviderServiceModel
 - Provides Django admin interface for viewing and managing providers
 
 ### Package Exports

@@ -12,7 +12,7 @@ For development:
 
 ```bash
 pip install -e .
-pip install -e ".[dev,lint,quality,security,test]"
+pip install -e ".[test]"
 ```
 
 ## Usage
@@ -32,7 +32,7 @@ providers = get_providers(dir_path="path/to/providers")
 providers = get_providers(config=[{"class": "mypackage.providers.MyProvider", "config": {...}}])
 
 # Use providers
-for name, provider in providers.items():
+for provider in providers:
     print(f"{provider.display_name}: {provider.name}")
 ```
 
@@ -165,7 +165,7 @@ Commands can be created in two ways:
 Create a file in the `commands/` directory (e.g., `commands/mycommand.py`):
 
 ```python
-from .base import Command
+from clicommands.commands.base import Command
 
 def _mycommand_command(args: list[str]) -> bool:
     """Description of what this command does."""

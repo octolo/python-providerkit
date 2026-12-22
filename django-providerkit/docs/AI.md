@@ -82,9 +82,8 @@ These rules must always be followed.
    - Use ProviderKit's configuration and validation features
 
 3. **Virtual models for providers**:
-   - `ProviderModel`: Virtual model representing providers
-   - `ProviderkitModel`: Model for provider kits
-   - `ServiceModel`: Model for provider services
+   - `ProviderkitModel`: Virtual model representing providers
+   - `ProviderServiceModel`: Model for provider services
    - No database tables required (uses VirtualQuerySet)
 
 ---
@@ -187,7 +186,7 @@ django-providerkit/
 - `providerkit` is an installed package
 - Always use standard Python imports:
   - `from providerkit import ProviderBase`
-  - `from providerkit.helpers import get_providers, try_providers`
+  - `from providerkit.helpers import get_providers, call_providers`
 - Never manipulate import paths
 - Never use file-based or relative imports to access `providerkit`
 - For dynamic imports, use:
@@ -213,9 +212,9 @@ django-providerkit/
 Provider models use VirtualModel from django-virtualqueryset:
 
 ```python
-from django_providerkit.models import ProviderModel
+from django_providerkit.models import ProviderkitModel
 
-class MyProviderModel(ProviderModel):
+class MyProviderModel(ProviderkitModel):
     class Meta:
         managed = False
         verbose_name = "My Provider"
@@ -224,7 +223,7 @@ class MyProviderModel(ProviderModel):
 ### Required Meta Options
 
 - `managed = False`: All virtual models must have this
-- Models inherit from `ProviderModel` or `ServiceModel`
+- Models inherit from `ProviderkitModel` or `ProviderServiceModel`
 - Field definitions come from ProviderKit's field metadata
 
 ### ProviderKit Integration
@@ -315,7 +314,7 @@ Before producing output, ensure:
 - [ ] Code is well-factorized when it improves clarity (without adding complexity)
 - [ ] Imports follow ProviderKit and Qualitybase rules
 - [ ] Public APIs are typed and documented
-- [ ] Models inherit from ProviderModel or ServiceModel correctly
+- [ ] Models inherit from ProviderkitModel or ProviderServiceModel correctly
 - [ ] Models have `managed = False` in Meta
 - [ ] ProviderKit field definitions are properly mapped to Django fields
 - [ ] No API keys or secrets are hardcoded

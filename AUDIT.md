@@ -1,8 +1,8 @@
 # ProviderKit — suivi de l’audit
 
-**Mis à jour le 19 novembre 2026.** Ce document ne liste que les actions restantes. Les correctifs P1–P3 déjà validés localement ont été retirés de la liste de travail.
+**Mis à jour le 21 décembre 2026.** Ce document ne liste que les actions restantes. Les correctifs runtime déjà validés localement ont été retirés de la liste de travail.
 
-**Point de départ vérifié :** Python 3.12, 50 tests côté cœur et 8 côté Django 5.2.17 ; Ruff (lint et formatage) et Xenon au seuil B passent. Avant le dernier test de régression, la couverture du cœur était de 63 % des instructions. La matrice GitHub Actions complète reste à valider sur une PR.
+**Point de départ vérifié :** Python 3.14, suites cœur et Django relancées après les correctifs de décembre ; Ruff (lint et formatage) reste le profil CI. La matrice GitHub Actions complète, désormais étendue à Python 3.13 et 3.14, reste à valider sur une PR.
 
 ## Lot 1 — Sécuriser la publication
 

@@ -1,4 +1,3 @@
-from django.db import models
 from django.utils.translation import gettext_lazy as _
 from django.utils.text import format_lazy
 from providerkit.kit import FIELDS_PROVIDER_BASE
@@ -6,6 +5,7 @@ from providerkit.kit.config import FIELDS_CONFIG_BASE
 from providerkit.kit.package import FIELDS_PACKAGE_BASE
 from providerkit.kit.service import FIELDS_SERVICE_BASE
 from clicommands.utils import snake_to_camel
+from virtualqueryset.models import VirtualModel
 
 from django_providerkit import fields_associations
 from django_providerkit.managers import BaseProviderManager
@@ -18,7 +18,7 @@ FIELDS_PROVIDERKIT = {
 }
 
 
-class ServiceProviderModel(models.Model):
+class ServiceProviderModel(VirtualModel):
     objects = BaseProviderManager()
 
     class Meta:
@@ -58,7 +58,7 @@ def create_service_provider_model(name, fields, app_label, field_id):
     """Create a service provider model."""
     attrs = {
         "__module__": __name__,
-        "Meta": type("Meta", (), {"app_label": app_label}),
+        "Meta": type("Meta", (), {"app_label": app_label, "managed": False}),
     }
 
     fields_to_add = {
@@ -91,10 +91,20 @@ def define_provider_fields(primary_key="id", add_fields=None):
 
         cls.add_to_class("_provider", _provider)
 
+        def get_provider(self):
+            """Return the concrete provider instance, or ``None`` when unresolved.
+
+            Public counterpart of :attr:`_provider`. Prefer this in application
+            code that needs the backend implementation.
+            """
+            return self._provider
+
+        cls.add_to_class("get_provider", get_provider)
+
         @property
         def costs_services(self):
             """Get costs for all services."""
-            provider = self._provider if self._provider else self
+            provider = self.get_provider() or self
             if hasattr(provider, "get_costs_services"):
                 return provider.get_costs_services()
             return {}
@@ -135,7 +145,7 @@ def define_service_fields(services: list[str]):
 
             def make_has_service(svc: str):
                 def has_service(self):
-                    provider = self._provider if self._provider else self
+                    provider = self.get_provider() or self
                     return hasattr(provider, svc) and callable(getattr(provider, svc))
 
                 return ServiceProperty(
@@ -144,12 +154,15 @@ def define_service_fields(services: list[str]):
 
             def make_cost_service(svc: str):
                 def cost_service(self):
-                    provider = self._provider if self._provider else self
+                    provider = self.get_provider() or self
                     if hasattr(provider, "get_cost"):
                         cost = provider.get_cost(svc)
                         if cost in (None, 0, "free"):
                             return "-"
-                        return f"${cost:.5f}"
+                        try:
+                            return f"${float(cost):.5f}"
+                        except (TypeError, ValueError):
+                            return str(cost)
                     return "-"
 
                 return ServiceProperty(cost_service, format_lazy(_("Cost {}"), svc))

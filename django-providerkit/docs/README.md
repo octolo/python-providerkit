@@ -21,7 +21,7 @@ For detailed information, refer to:
 
 ### Django ProviderKit-Specific Guidelines
 
-- **Model development**: Provider models must inherit from `ProviderModel` or `ServiceModel`
+- **Model development**: Provider models must inherit from `ProviderkitModel` or `ProviderServiceModel`
 - **Virtual models**: All models use `managed = False` and inherit from `VirtualModel`
 - **ProviderKit integration**: Use ProviderKit's field definitions and metadata
 - **Field mapping**: Map ProviderKit field types to Django model fields via `fields_associations`
@@ -30,7 +30,7 @@ For detailed information, refer to:
 ### Model Implementation Checklist
 
 When creating a new provider model:
-- [ ] Inherit from `ProviderModel` or `ServiceModel`
+- [ ] Inherit from `ProviderkitModel` or `ProviderServiceModel`
 - [ ] Set `managed = False` in Meta
 - [ ] Use ProviderKit's field definitions
 - [ ] Map fields using `fields_associations`

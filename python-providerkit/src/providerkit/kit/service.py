@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import inspect
 import json
 from typing import TYPE_CHECKING, Any, cast
 
@@ -40,6 +41,40 @@ def _required_cached_result(cache_owner: Any, service_name: str) -> Any:
     if "result" not in entry:
         raise ValueError(f"No result cached for service '{service_name}'")
     return entry["result"]
+
+
+def _services_cfg_mapping(owner: Any) -> dict[str, Any]:
+    cfg = getattr(owner, "services_cfg", {})
+    if isinstance(cfg, dict):
+        return cfg
+    if isinstance(cfg, (list, tuple)):
+        return {str(name): {} for name in cfg}
+    return {}
+
+
+def _kwargs_for_method(
+    method: Callable[..., Any], kwargs: dict[str, Any]
+) -> dict[str, Any]:
+    try:
+        signature = inspect.signature(method)
+    except (TypeError, ValueError):
+        return kwargs
+    parameters = signature.parameters
+    if any(
+        parameter.kind == inspect.Parameter.VAR_KEYWORD
+        for parameter in parameters.values()
+    ):
+        return kwargs
+    accepted = {
+        name
+        for name, parameter in parameters.items()
+        if parameter.kind
+        in (
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.KEYWORD_ONLY,
+        )
+    }
+    return {key: value for key, value in kwargs.items() if key in accepted}
 
 
 def _result_error(result: Any) -> dict[str, Any] | None:
@@ -129,13 +164,12 @@ class ServiceMixin:
     @property
     def services(self) -> list[str]:
         """Get list of services."""
-        return list(getattr(self, "services_cfg", {}).keys())
+        return list(_services_cfg_mapping(self).keys())
 
     def get_services(self) -> list[str]:
         """Get list of services."""
         return [
-            {"name": key, **value}
-            for key, value in getattr(self, "services_cfg", {}).items()
+            {"name": key, **value} for key, value in _services_cfg_mapping(self).items()
         ]
 
     @property
@@ -172,7 +206,7 @@ class ServiceMixin:
         svc.extend(cast("list[str]", getattr(self, "package_authorized", [])))
         svc.extend(cast("list[str]", getattr(self, "config_authorized", [])))
         svc.extend(cast("list[str]", getattr(self, "urls_authorized", [])))
-        svc.extend(getattr(self, "services_cfg", {}).keys())
+        svc.extend(_services_cfg_mapping(self).keys())
         return svc
 
     def call_service(self, service_name: str, *args: Any, **kwargs: Any) -> Any:
@@ -185,40 +219,51 @@ class ServiceMixin:
 
         service_args_hash = self._get_hash_service_args(*args, **kwargs)
 
-        if (
-            "hash" in self._service_results_cache[service_name]
-            and self._service_results_cache[service_name]["hash"] == service_args_hash
-            and "result" in self._service_results_cache[service_name]
-        ):
-            return self._service_results_cache[service_name]["result"]
+        cached = self._service_results_cache[service_name]
+        if cached.get("hash") == service_args_hash and "result" in cached:
+            if cached.get("failed"):
+                can_retry = service_name in self.get_services_authorized() and (
+                    self.is_service_implemented(service_name)
+                )
+                if not can_retry:
+                    raise AttributeError(cached.get("error", "Service call failed"))
+            else:
+                return cached["result"]
 
         if service_name not in self.get_services_authorized():
-            error_result = {
-                "error": f"Service '{service_name}' do not appears in services list"
-            }
-            self._service_results_cache[service_name]["hash"] = service_args_hash
-            self._service_results_cache[service_name]["kwargs"] = kwargs
-            self._service_results_cache[service_name]["result"] = error_result
-            raise AttributeError(
-                f"Service '{service_name}' do not appears in services list"
-            )
+            error_message = f"Service '{service_name}' do not appears in services list"
+            cached["hash"] = service_args_hash
+            cached["kwargs"] = kwargs
+            cached["error"] = error_message
+            cached["result"] = {"error": error_message}
+            cached["failed"] = True
+            raise AttributeError(error_message)
 
         if not self.is_service_implemented(service_name):
-            error_result = {"error": f"Service '{service_name}' is not implemented"}
-            self._service_results_cache[service_name]["hash"] = service_args_hash
-            self._service_results_cache[service_name]["kwargs"] = kwargs
-            self._service_results_cache[service_name]["result"] = error_result
-            raise AttributeError(f"Service '{service_name}' is not implemented")
+            error_message = f"Service '{service_name}' is not implemented"
+            cached["hash"] = service_args_hash
+            cached["kwargs"] = kwargs
+            cached["error"] = error_message
+            cached["result"] = {"error": error_message}
+            cached["failed"] = True
+            raise AttributeError(error_message)
 
         method = getattr(self, service_name)
+        method_kwargs = _kwargs_for_method(method, kwargs)
         self._service_results_cache[service_name]["hash"] = service_args_hash
         self._service_results_cache[service_name]["kwargs"] = kwargs
         try:
-            result = method(*args, **kwargs)
-            self._service_results_cache[service_name]["result"] = result
+            result = method(*args, **method_kwargs)
+            cached = self._service_results_cache[service_name]
+            cached["result"] = result
+            cached["failed"] = False
+            cached.pop("error", None)
             return result
         except Exception as e:
-            self._service_results_cache[service_name]["error"] = str(e)
+            cached = self._service_results_cache[service_name]
+            cached["error"] = str(e)
+            cached["failed"] = True
+            cached["result"] = {"error": str(e)}
             raise e
 
     def call_service_formatted(
@@ -259,7 +304,7 @@ class ServiceMixin:
         if error is not None:
             return error
 
-        config = kwargs.get("services_cfg") or getattr(self, "services_cfg", {}).get(
+        config = kwargs.get("services_cfg") or _services_cfg_mapping(self).get(
             service_name, {}
         )
         normalized = self.serialize_data(result, config)

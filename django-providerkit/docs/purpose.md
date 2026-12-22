@@ -19,9 +19,8 @@ The library enables you to:
    - Use ProviderKit's configuration and validation features
 
 3. **Virtual models for providers**:
-   - `ProviderModel`: Virtual model representing providers
-   - `ProviderkitModel`: Model for provider kits
-   - `ServiceModel`: Model for provider services
+   - `ProviderkitModel`: Virtual model representing providers
+   - `ProviderServiceModel`: Model for provider services
    - No database tables required (uses VirtualQuerySet)
 
 ### Architecture
@@ -35,9 +34,8 @@ The library integrates ProviderKit with Django:
 
 ### Available Models
 
-- **`ProviderModel`**: Virtual model for providers (inherits from `VirtualModel`)
-- **`ProviderkitModel`**: Model for provider kits
-- **`ServiceModel`**: Model for provider services
+- **`ProviderkitModel`**: Virtual model for providers (inherits from `VirtualModel`)
+- **`ProviderServiceModel`**: Model for provider services
 
 ### Use Cases
 

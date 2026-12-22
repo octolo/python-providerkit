@@ -13,11 +13,12 @@ class ProviderListExecute:
         self, command: str, first: bool = False, *args, **kwargs
     ) -> tuple[list[dict[str, Any]], str]:
         """Execute each provider."""
-        lib_name = kwargs.get("lib_name", "providerkit")
         get_providers_func: Callable[..., list[ProviderBase]] = cast(
             "Callable[..., list[ProviderBase]]", self.get_providers
         )  # type: ignore[attr-defined]
-        providers = get_providers_func(lib_name=lib_name)
+        load_kwargs = dict(kwargs)
+        load_kwargs.setdefault("lib_name", "providerkit")
+        providers = get_providers_func(**load_kwargs)
         if not providers:
             raise RuntimeError("No providers available")
         pv_executed = []

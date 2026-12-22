@@ -16,6 +16,9 @@ class BaseServiceAdminFilter(admin.SimpleListFilter):
         )
 
     def queryset(self, request, queryset):  # noqa: ARG002
+        value = self.value()
+        if self.field and value is not None:
+            setattr(queryset, f"{self.field}_service", value == "1")
         return queryset
 
 

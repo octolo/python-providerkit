@@ -11,7 +11,6 @@ class JapanAlphabetProvider(AlphabetProvider):
     name = "japan_alphabet"
     display_name = "Japan Alphabet Provider"
     description = "Provider for Japanese alphabet (Hiragana)"
-    services = ["get_alphabet"]
     config_keys = ["JAPAN_API_KEY", "JAPAN_API_TOKEN", "JAPAN_CHARSET"]
     required_packages = ["japanese-alphabet", "hiragana-parser"]
     site_url = "https://www.gov-online.go.jp"

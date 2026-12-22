@@ -11,7 +11,6 @@ class FranceAlphabetProvider(AlphabetProvider):
     name = "france_alphabet"
     display_name = "France Alphabet Provider"
     description = "Provider for French alphabet (Latin with diacritics)"
-    services = ["get_alphabet"]
     config_keys = ["FRANCE_API_KEY", "FRANCE_LOCALE", "FRANCE_DIACRITICS"]
     required_packages = ["french-alphabet", "diacritics-handler"]
     site_url = "https://www.gouvernement.fr"

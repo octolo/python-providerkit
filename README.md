@@ -20,7 +20,7 @@ Generic provider management library for Python. Provides a standardized way to m
 Django interface for ProviderKit. Integrates providerkit into Django applications with admin interface and virtual models.
 
 - **Django admin**: Display and manage providers in Django admin
-- **Virtual models**: ProviderModel, ProviderkitModel, ServiceModel (no database tables)
+- **Virtual models**: ProviderkitModel, ProviderServiceModel (no database tables)
 - **Field mapping**: Automatic mapping of ProviderKit fields to Django model fields
 - **Dependency**: Requires providerkit
 

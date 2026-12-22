@@ -27,21 +27,12 @@ def get_providerkit(
         return ProviderListFolder()
     if kwargs.get("json"):
         return ProviderListJson()
-    # Check if JSON file exists for lib_name
     lib_name = kwargs.get("lib_name", "providerkit")
     if lib_name != "providerkit":
-        from pathlib import Path
+        from providerkit.helpers.load import _first_existing_json
 
-        json_paths = [
-            Path(f".{lib_name}.json"),
-            Path(f"{lib_name}.json"),
-            Path.home() / f".{lib_name}.json",
-            Path("tests") / f"{lib_name}.json",
-            Path("tests") / f".{lib_name}.json",
-        ]
-        for json_path in json_paths:
-            if json_path.exists():
-                return ProviderListJson()
+        if _first_existing_json(lib_name, None) is not None:
+            return ProviderListJson()
     return ProviderListPackage()
 
 

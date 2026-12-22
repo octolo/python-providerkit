@@ -169,7 +169,7 @@ python-providerkit/
 - Always use standard Python imports:
   - `from providerkit import ProviderBase`
   - `from providerkit.kit import PackageMixin, ConfigMixin, ServiceMixin, UrlsMixin`
-  - `from providerkit.helpers import get_providers, autodiscover_providers, try_providers`
+  - `from providerkit.helpers import get_providers, autodiscover_providers, call_providers`
 - Never manipulate import paths
 - Never use file-based or relative imports to access `providerkit`
 - For dynamic imports, use `importlib.import_module()` from the standard library

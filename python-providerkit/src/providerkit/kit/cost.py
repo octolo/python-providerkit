@@ -37,7 +37,11 @@ class CostMixin:
     def calculate_cost(self, service_name: str, **data: Any) -> Any:
         """Calculate cost for a service from data."""
         calculate_method = f"calculate_cost_{service_name}"
-        method = getattr(self, calculate_method)
+        method = getattr(self, calculate_method, None)
+        if not callable(method):
+            raise AttributeError(
+                f"Cost calculation for service '{service_name}' is not implemented"
+            )
         cost = method(**data)
         if cost in ("free", 0):
             return "free"

@@ -17,7 +17,7 @@ jobs:
       fail-fast: false
       matrix:
         package_name: ["providerkit", "django-providerkit"]
-        python_version: ["3.11", "3.12"]
+        python_version: ["3.11", "3.12", "3.13", "3.14"]
         django_version: ["", "5.2.17", "5.2.*"]
         exclude:
           - package_name: providerkit
@@ -190,7 +190,7 @@ jobs:
 
   build:
     name: Build ${{ matrix.package_name }}
-    needs: [tests, django-advisories, security]
+    needs: [tests, ruff, django-advisories, security]
     runs-on: ubuntu-latest
     permissions:
       contents: read

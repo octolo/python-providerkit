@@ -11,7 +11,6 @@ class SwahiliAlphabetProvider(AlphabetProvider):
     name = "swahili_alphabet"
     display_name = "Swahili Alphabet Provider"
     description = "Provider for Swahili alphabet (Latin-based)"
-    services = ["get_alphabet"]
     config_keys = ["SWAHILI_API_KEY", "SWAHILI_COUNTRY", "SWAHILI_DIALECT"]
     required_packages = ["swahili-alphabet", "swahili-lang"]
     site_url = "https://www.tanzania.go.tz"

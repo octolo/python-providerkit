@@ -17,31 +17,18 @@ _MISSING = object()
 
 def _nested_lookup_step(val: Any, key: str) -> Any:
     if isinstance(val, dict):
-        found = val.get(key)
-    elif isinstance(val, list):
+        if key not in val:
+            return _MISSING
+        return val[key]
+    if isinstance(val, list):
         try:
             index = int(key)
         except (ValueError, TypeError):
             return _MISSING
         if not 0 <= index < len(val):
             return _MISSING
-        found = val[index]
-    else:
-        return _MISSING
-    if found is None:
-        return _MISSING
-    return found
-
-
-def _walk_nested_path(data: Any, path: str, default: Any) -> Any:
-    if not path:
-        return default
-    val: Any = data
-    for key in path.split("."):
-        val = _nested_lookup_step(val, key)
-        if val is _MISSING:
-            return default
-    return val
+        return val[index]
+    return _MISSING
 
 
 def _call_if_needed(value: Any) -> Any:
@@ -87,10 +74,21 @@ def _first_normalized_source(provider: Any, data: Any, field: str, sources: Any)
     return None
 
 
+def _lookup_nested_path(data: Any, path: str) -> Any:
+    if not path:
+        return _MISSING
+    val: Any = data
+    for key in path.split("."):
+        val = _nested_lookup_step(val, key)
+        if val is _MISSING:
+            return _MISSING
+    return val
+
+
 def _first_nested_value(provider: Any, data: Any, paths: Any, default: Any) -> Any:
     for candidate in paths:
-        value = provider._get_nested_value(data, candidate, None)
-        if value is not None:
+        value = _lookup_nested_path(data, candidate)
+        if value is not _MISSING and value is not None:
             return value
     return default
 
@@ -165,7 +163,10 @@ class ProviderBase(
     ) -> Any:
         if isinstance(path, (list, tuple)):
             return _first_nested_value(self, data, path, default)
-        return _walk_nested_path(data, path, default)
+        value = _lookup_nested_path(data, path)
+        if value is _MISSING:
+            return default
+        return value
 
     def _normalize_recursive(
         self,
@@ -245,10 +246,11 @@ class ProviderBase(
         self, data: Any, normalized: Any, config: dict[str, Any] | None = None
     ) -> Any:
         """Insert additional data into normalized result. Can be overridden by providers."""
+        services_cfg = getattr(self, "services_cfg", {})
+        if not isinstance(services_cfg, dict):
+            services_cfg = {}
         config = (
-            getattr(self, "services_cfg", {}).get(
-                getattr(self, "current_service_name", None), config
-            )
+            services_cfg.get(getattr(self, "current_service_name", None), config)
             or config
         )
         if isinstance(normalized, list):

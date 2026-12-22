@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import copy
+import hashlib
 from typing import TYPE_CHECKING, Any, cast
 
 if TYPE_CHECKING:
@@ -23,16 +25,26 @@ FIELDS_GET_PROVIDERS = {
     "service_status_str": FIELDS_SERVICE_BASE["service_status_str"],
 }
 
+
+def _stable_provider_hash(provider: Any) -> str:
+    payload = (
+        f"{provider.__class__.__module__}."
+        f"{provider.__class__.__qualname__}:"
+        f"{getattr(provider, 'name', '')}"
+    )
+    return hashlib.sha256(payload.encode()).hexdigest()[:16]
+
+
 FIELDS_GET_INFOS = {
     "hash": {
         "label": "Hash",
-        "source": lambda obj: hash(obj),
+        "source": "hash",
         "format": "str",
         "description": "Hash of the provider",
     },
     "class_name": {
         "label": "Class Name",
-        "source": "__class__.__name__",
+        "source": "class_name",
         "format": "str",
         "description": "Class name of the provider",
     },
@@ -93,7 +105,15 @@ class ProviderListBase(
     }
 
     def get_infos(self) -> dict[str, Any]:
-        return cast("dict[str, Any]", self.__dict__)
+        return {
+            "name": getattr(self, "name", None),
+            "display_name": getattr(self, "display_name", None),
+            "description": getattr(self, "description", None),
+            "priority": getattr(self, "priority", None),
+            "path": getattr(self, "path", None),
+            "class_name": self.__class__.__name__,
+            "hash": _stable_provider_hash(self),
+        }
 
     def _forward_get_providers(self, *args, **kwargs) -> list[ProviderBase]:
         get_providers_func: Callable[..., list[ProviderBase]] = cast(
@@ -120,16 +140,32 @@ class ProviderListBase(
     def compile_providers(
         self, providers: dict[str, ProviderBase] | list[ProviderBase], **kwargs
     ) -> list[ProviderBase]:
-        if kwargs.get("add_fields"):
-            services_cfg = getattr(self, "services_cfg", {})
-            for service in services_cfg:
-                services_cfg[service]["fields"].update(kwargs.get("add_fields", {}))
+        add_fields = kwargs.get("add_fields")
+        if add_fields:
+            services_cfg = copy.deepcopy(getattr(self, "services_cfg", {}) or {})
+            if isinstance(services_cfg, dict):
+                for service_cfg in services_cfg.values():
+                    if not isinstance(service_cfg, dict):
+                        continue
+                    fields = service_cfg.setdefault("fields", {})
+                    if isinstance(fields, dict):
+                        fields.update(add_fields)
+                self.services_cfg = services_cfg
         providers_list = (
             list(providers.values()) if isinstance(providers, dict) else providers
         )
         attribute_search = kwargs.pop("attribute_search", {})
         if attribute_search:
             providers_list = self.filter_providers(providers_list, attribute_search)
+        provider_query = kwargs.get("provider_query")
+        if provider_query:
+            query_str = str(provider_query).lower()
+            providers_list = [
+                provider
+                for provider in providers_list
+                if query_str in str(getattr(provider, "name", "")).lower()
+                or query_str in str(getattr(provider, "display_name", "")).lower()
+            ]
         return self.sort_providers(
             providers_list, kwargs.get("order_by", ["-priority", "name"])
         )

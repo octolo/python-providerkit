@@ -99,10 +99,6 @@ class ConfigMixin:
         if value is not None:
             return value
 
-        value = os.getenv(key_upper)
-        if value is not None:
-            return value
-
         config_defaults = getattr(self, "config_defaults", {})
         if key in config_defaults:
             return config_defaults[key]

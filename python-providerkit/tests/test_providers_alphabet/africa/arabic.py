@@ -11,7 +11,6 @@ class ArabicAlphabetProvider(AlphabetProvider):
     name = "arabic_alphabet"
     display_name = "Arabic Alphabet Provider"
     description = "Provider for Arabic alphabet (Abjad script)"
-    services = ["get_alphabet"]
     config_keys = ["ARABIC_API_KEY", "ARABIC_DIRECTION", "ARABIC_SCRIPT"]
     required_packages = ["arabic-alphabet", "arabic-text-processor"]
     site_url = "https://www.un.org/ar"

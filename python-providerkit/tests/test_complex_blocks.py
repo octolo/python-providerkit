@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -36,7 +37,11 @@ def test_get_nested_value_resolves_dicts_lists_and_fallbacks() -> None:
     assert provider._get_nested_value(data, "user.names.1") == "grace"
     assert provider._get_nested_value(data, "user.names.9", "missing") == "missing"
     assert provider._get_nested_value(data, "user.names.nope", "missing") == "missing"
-    assert provider._get_nested_value(data, "user.city", "missing") == "missing"
+    assert provider._get_nested_value(data, "user.city", "missing") is None
+    assert (
+        provider._get_nested_value(data, ["user.city", "user.names.0"], "missing")
+        == "ada"
+    )
     assert provider._get_nested_value(data, "", "missing") == "missing"
     assert (
         provider._get_nested_value(data, ["missing.path", "user.names.0"], "missing")
@@ -186,7 +191,7 @@ def test_provider_command_routes_flags_without_running_providers(monkeypatch) ->
         "additional_args": {
             "dir_path": "/tmp/providers",
             "json": "providers.json",
-            "query": "spain",
+            "provider_query": "spain",
             "attribute_search": {"name": "spain"},
         },
     }
@@ -204,7 +209,7 @@ def test_provider_command_uses_backend_when_filter_is_absent(monkeypatch) -> Non
     )
 
     assert _provider_command(["--backend", "nominatim"]) is True
-    assert captured["additional_args"] == {"query": "nominatim"}
+    assert captured["additional_args"] == {"provider_query": "nominatim"}
 
 
 def test_provider_command_rejects_positional_attributes(capsys) -> None:
@@ -257,7 +262,8 @@ def test_loader_edges_before_splitting_discovery(tmp_path: Path) -> None:
     broken.write_text("{", encoding="utf-8")
 
     assert load_providers_from_json({"providers": []}) == {}
-    assert load_providers_from_json(json_path=broken) == {}
+    with pytest.raises(json.JSONDecodeError):
+        load_providers_from_json(json_path=broken)
     assert autodiscover_providers(tmp_path / "missing") == {}
 
 
@@ -274,7 +280,7 @@ def test_autodiscover_infers_the_package_when_base_module_is_omitted() -> None:
         "arabic_alphabet",
         "swahili_alphabet",
     }
-    sys.path[:] = before
+    assert sys.path == before
 
 
 def test_autodiscover_loads_loose_files_and_skips_import_errors(

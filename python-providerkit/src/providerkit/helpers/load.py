@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib
+import importlib.util
 import inspect
 import json
 import sys
@@ -48,11 +49,11 @@ def _first_existing_json(
 
 
 def _read_provider_config(json_file: str | Path) -> Any | None:
-    try:
-        with open(json_file, encoding="utf-8") as handle:
-            return json.load(handle)
-    except (json.JSONDecodeError, OSError):
+    json_path = Path(json_file)
+    if not json_path.exists():
         return None
+    with json_path.open(encoding="utf-8") as handle:
+        return json.load(handle)
 
 
 def load_providers_from_json(
@@ -119,15 +120,23 @@ def _load_providers_from_config(
     return providers
 
 
+def _module_available(module_name: str) -> bool:
+    try:
+        return importlib.util.find_spec(module_name) is not None
+    except (ImportError, ModuleNotFoundError, ValueError):
+        return False
+
+
 def _prepare_base_module(dir_path_obj: Path, base_module: str | None) -> str | None:
     if base_module is not None:
         return base_module
     inferred = _infer_base_module(dir_path_obj)
     if not inferred:
         return None
-    cwd = str(Path.cwd())
-    if cwd not in sys.path:
-        sys.path.insert(0, cwd)
+    if not _module_available(inferred):
+        cwd = str(Path.cwd())
+        if cwd not in sys.path:
+            sys.path.insert(0, cwd)
     return inferred
 
 

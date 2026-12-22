@@ -57,7 +57,7 @@ def _execute_command(
         pvk.call_service(command, lib_name=package_name, **additional_args)
         print(pvk.response(command, raw, output_format=output_format))
     else:
-        pvk.execute_providers(command, first, **additional_args)
+        pvk.execute_providers(command, first, lib_name=package_name, **additional_args)
 
         for pv in pvk.get_service_result(command):
             provider = pv["provider"]
@@ -66,6 +66,17 @@ def _execute_command(
             print_separator()
             print(provider.response(command, raw, output_format=output_format))
             print()
+
+
+_LISTING_COMMANDS = {
+    "get_providers",
+    "get_config",
+    "get_package",
+    "get_service",
+    "get_urls",
+    "get_costs",
+    "get_infos",
+}
 
 
 def _command_from_payload(cmd_data: Any) -> tuple[str, dict[str, Any]]:
@@ -78,7 +89,8 @@ def _command_from_payload(cmd_data: Any) -> tuple[str, dict[str, Any]]:
     if args:
         command = args[0]
         if len(args) > 1:
-            additional_args["query"] = args[1]
+            key = "provider_query" if command in _LISTING_COMMANDS else "query"
+            additional_args[key] = args[1]
         for arg in args[2:]:
             additional_args[arg] = True
     additional_args.update(cmd_data.get("kwargs", {}))
@@ -119,11 +131,11 @@ def _provider_command(args: list[str]) -> bool:
     if json_path is not None:
         additional_args["json"] = json_path
 
-    query = _string_option(parsed, "filter")
-    if query is None and "filter" not in parsed:
-        query = _string_option(parsed, "backend")
-    if query is not None:
-        additional_args["query"] = query
+    provider_query = _string_option(parsed, "filter")
+    if provider_query is None and "filter" not in parsed:
+        provider_query = _string_option(parsed, "backend")
+    if provider_query is not None:
+        additional_args["provider_query"] = provider_query
 
     if "attr" in parsed and isinstance(parsed["attr"], dict):
         attribute_search = _attribute_search(parsed["attr"])

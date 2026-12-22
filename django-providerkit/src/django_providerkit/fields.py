@@ -1,10 +1,16 @@
 """Custom fields for django-providerkit."""
 
+from __future__ import annotations
+
+import logging
+
 from django.db import models
 from django.forms import Select
 from django.utils.translation import gettext_lazy as _
 
 from providerkit.helpers import get_providerkit
+
+logger = logging.getLogger(__name__)
 
 
 class ProviderValue:
@@ -43,12 +49,27 @@ class ProviderValue:
                         self._provider_instance = provider
                         break
             except Exception:
-                pass
+                logger.exception(
+                    "Unable to resolve provider %s for package %s",
+                    self._value,
+                    self._package_name,
+                )
         return self._provider_instance
+
+    def get_provider(self):
+        """Return the concrete provider instance, or ``None`` when unresolved.
+
+        Public counterpart of :attr:`_provider`. Prefer this in application
+        code that needs the backend implementation.
+        """
+        return self._provider
 
     def call_service(self, service_name: str, **kwargs):
         """Call a service on the provider."""
-        return self._provider.call_service_formatted(service_name, **kwargs)
+        provider = self.get_provider()
+        if provider is None:
+            raise LookupError(f"Provider '{self._value}' is not available")
+        return provider.call_service_formatted(service_name, **kwargs)
 
 
 class ProviderDescriptor:
@@ -124,6 +145,9 @@ class ProviderField(models.CharField):
                 display_name = getattr(provider, "display_name", None) or provider.name
                 choices.append((provider.name, display_name))
         except Exception:
-            pass
+            logger.exception(
+                "Unable to load provider choices for package %s",
+                self.package_name,
+            )
 
         return choices
