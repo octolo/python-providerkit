@@ -108,7 +108,11 @@ def _lock_for(key: str) -> threading.Lock:
 
 def _purge_expired_locked() -> int:
     now = time.monotonic()
-    expired = [key for key, (_value, expires_at) in _CACHE.items() if expires_at is not None and expires_at <= now]
+    expired = [
+        key
+        for key, (_value, expires_at) in _CACHE.items()
+        if expires_at is not None and expires_at <= now
+    ]
     for key in expired:
         _CACHE.pop(key, None)
     return len(expired)

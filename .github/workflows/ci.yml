@@ -18,10 +18,10 @@ jobs:
       matrix:
         package_name: ["providerkit", "django-providerkit"]
         python_version: ["3.11", "3.12", "3.13", "3.14"]
-        django_version: ["", "5.2.17", "5.2.*"]
+        django_version: ["", "5.2.20", "5.2.*"]
         exclude:
           - package_name: providerkit
-            django_version: "5.2.17"
+            django_version: "5.2.20"
           - package_name: providerkit
             django_version: "5.2.*"
           - package_name: django-providerkit
