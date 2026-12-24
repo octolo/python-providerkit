@@ -61,8 +61,14 @@ def _execute_command(
 
         for pv in pvk.get_service_result(command):
             provider = pv["provider"]
+            config_index = pv.get("config_index", getattr(provider, "config_index", 1))
+            header = (
+                provider.name
+                if config_index == 1
+                else f"{provider.name} #{config_index}"
+            )
             print_separator()
-            print_header(provider.name)
+            print_header(header)
             print_separator()
             print(provider.response(command, raw, output_format=output_format))
             print()

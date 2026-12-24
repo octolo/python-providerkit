@@ -192,7 +192,11 @@ class ServiceMixin:
         """Generate hash from service arguments."""
         try:
             cache_data = json.dumps(
-                {"args": args, "kwargs": sorted(kwargs.items())},
+                {
+                    "args": args,
+                    "kwargs": sorted(kwargs.items()),
+                    "config_index": getattr(self, "config_index", 1),
+                },
                 sort_keys=True,
                 default=str,
             )

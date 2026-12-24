@@ -13,6 +13,46 @@ from providerkit.helpers import get_providerkit
 logger = logging.getLogger(__name__)
 
 
+def _provider_config_indexes(provider) -> list[int]:
+    getter = getattr(provider, "get_config_indexes", None)
+    if callable(getter):
+        indexes = getter()
+        if indexes:
+            return list(indexes)
+    return [1]
+
+
+def _split_provider_choice(value: str) -> tuple[str, int | None]:
+    base, separator, suffix = str(value).rpartition("_")
+    if separator and base and suffix.isdigit() and int(suffix) >= 2:
+        return base, int(suffix)
+    return str(value), None
+
+
+def _bind_provider_config(provider, index: int):
+    binder = getattr(provider, "use_config_index", None)
+    if callable(binder):
+        binder(index)
+    return provider
+
+
+def _resolve_provider(providers, value: str):
+    providers = list(providers)
+    for provider in providers:
+        if value in [provider.name, provider.display_name]:
+            return _bind_provider_config(provider, 1)
+
+    base, index = _split_provider_choice(value)
+    if index is None:
+        return None
+    for provider in providers:
+        if base not in [provider.name, provider.display_name]:
+            continue
+        if index in _provider_config_indexes(provider):
+            return _bind_provider_config(provider, index)
+    return None
+
+
 class ProviderValue:
     """Wrapper around provider name string that adds _provider attribute."""
 
@@ -44,10 +84,7 @@ class ProviderValue:
                 providers = pvk.get_providers(lib_name=self._package_name)
                 if isinstance(providers, dict):
                     providers = providers.values()
-                for provider in providers:
-                    if self._value in [provider.name, provider.display_name]:
-                        self._provider_instance = provider
-                        break
+                self._provider_instance = _resolve_provider(providers, self._value)
             except Exception:
                 logger.exception(
                     "Unable to resolve provider %s for package %s",
@@ -144,6 +181,12 @@ class ProviderField(models.CharField):
             for provider in providers:
                 display_name = getattr(provider, "display_name", None) or provider.name
                 choices.append((provider.name, display_name))
+                for index in _provider_config_indexes(provider):
+                    if index == 1:
+                        continue
+                    choices.append(
+                        (f"{provider.name}_{index}", f"{display_name} {index}")
+                    )
         except Exception:
             logger.exception(
                 "Unable to load provider choices for package %s",

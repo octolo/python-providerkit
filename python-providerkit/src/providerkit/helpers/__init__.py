@@ -49,27 +49,43 @@ def call_providers(**kwargs: Any) -> list[dict[str, Any]]:
     pvs = get_providers(lib_name=lib_name, **kwargs)
     results = []
     for provider in pvs:
-        start_time = time.time()
-        result = {
-            "name": provider.name,
-            "provider": provider,
-        }
+        indexes = (
+            provider.get_config_indexes()
+            if hasattr(provider, "get_config_indexes")
+            else [1]
+        )
+        previous = getattr(provider, "config_index", 1)
         try:
-            result["result"] = provider.call_service(command, **kwargs)
-            result["response_time"] = round(
-                time.time() - start_time, 3
-            )  # Time in seconds with 3 decimal places
-            if first:
-                return [result]
-        except Exception as e:
-            result["error"] = str(e)
-            result["response_time"] = round(
-                time.time() - start_time, 3
-            )  # Time in seconds with 3 decimal places
-            if not hasattr(provider, "_service_results_cache"):
-                provider._service_results_cache = {}
-            if command not in provider._service_results_cache:
-                provider._service_results_cache[command] = {}
-            provider._service_results_cache[command]["result"] = {"error": str(e)}
-        results.append(result)
+            for config_index in indexes:
+                if hasattr(provider, "use_config_index"):
+                    provider.use_config_index(config_index)
+                start_time = time.time()
+                result = {
+                    "name": provider.name,
+                    "provider": provider,
+                    "config_index": config_index,
+                }
+                try:
+                    result["result"] = provider.call_service(command, **kwargs)
+                    result["response_time"] = round(
+                        time.time() - start_time, 3
+                    )  # Time in seconds with 3 decimal places
+                    if first:
+                        return [result]
+                except Exception as e:
+                    result["error"] = str(e)
+                    result["response_time"] = round(
+                        time.time() - start_time, 3
+                    )  # Time in seconds with 3 decimal places
+                    if not hasattr(provider, "_service_results_cache"):
+                        provider._service_results_cache = {}
+                    if command not in provider._service_results_cache:
+                        provider._service_results_cache[command] = {}
+                    provider._service_results_cache[command]["result"] = {
+                        "error": str(e)
+                    }
+                results.append(result)
+        finally:
+            if hasattr(provider, "use_config_index"):
+                provider.use_config_index(previous)
     return results

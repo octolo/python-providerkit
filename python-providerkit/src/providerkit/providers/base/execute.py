@@ -26,24 +26,43 @@ class ProviderListExecute:
 
         for provider in providers:
             last_provider = provider
+            indexes = (
+                provider.get_config_indexes()
+                if hasattr(provider, "get_config_indexes")
+                else [1]
+            )
+            previous = getattr(provider, "config_index", 1)
+            stop = False
             try:
-                provider.call_service(command, *args, **kwargs)
-                pv_executed.append(
-                    {
-                        "name": provider.name,
-                        "provider": provider,
-                    }
-                )
-                if first:
-                    break
-            except Exception as e:
-                pv_executed.append(
-                    {
-                        "name": provider.name,
-                        "provider": provider,
-                        "error": str(e),
-                    }
-                )
+                for config_index in indexes:
+                    if hasattr(provider, "use_config_index"):
+                        provider.use_config_index(config_index)
+                    try:
+                        provider.call_service(command, *args, **kwargs)
+                        pv_executed.append(
+                            {
+                                "name": provider.name,
+                                "provider": provider,
+                                "config_index": config_index,
+                            }
+                        )
+                        if first:
+                            stop = True
+                            break
+                    except Exception as e:
+                        pv_executed.append(
+                            {
+                                "name": provider.name,
+                                "provider": provider,
+                                "config_index": config_index,
+                                "error": str(e),
+                            }
+                        )
+            finally:
+                if hasattr(provider, "use_config_index"):
+                    provider.use_config_index(previous)
+            if stop:
+                break
         if not hasattr(self, "_service_results_cache"):
             self._service_results_cache: dict[str, Any] = {}
         if not hasattr(self, "_get_hash_service_args"):

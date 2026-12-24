@@ -72,6 +72,7 @@ class BaseProviderAdmin(AdminBoostModel):
     list_display = [
         "admin_display_name",
         "config_status_display",
+        "config_count",
         "package_status_display",
         "service_status_display",
     ]
