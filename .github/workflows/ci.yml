@@ -18,14 +18,25 @@ jobs:
       matrix:
         package_name: ["providerkit", "django-providerkit"]
         python_version: ["3.11", "3.12", "3.13", "3.14"]
-        django_version: ["", "5.2.20", "5.2.*"]
+        django_version: ["", "5.2.20", "5.2.*", "6.0.*", "6.1.*"]
         exclude:
           - package_name: providerkit
             django_version: "5.2.20"
           - package_name: providerkit
             django_version: "5.2.*"
+          - package_name: providerkit
+            django_version: "6.0.*"
+          - package_name: providerkit
+            django_version: "6.1.*"
           - package_name: django-providerkit
             django_version: ""
+          # Django 6 requires Python 3.12+.
+          - package_name: django-providerkit
+            python_version: "3.11"
+            django_version: "6.0.*"
+          - package_name: django-providerkit
+            python_version: "3.11"
+            django_version: "6.1.*"
         include:
           - package_name: providerkit
             working_directory: python-providerkit
@@ -138,7 +149,7 @@ jobs:
           PY
           python -m pip_audit -r "$audit_dir/django-floor.txt" --no-deps -s pypi --progress-spinner off
           python -m pip_audit -r "$audit_dir/django-floor.txt" --no-deps -s osv --progress-spinner off
-          python -m pip install "Django==5.2.*"
+          python -m pip install "Django>=5.2.20,<7.0"
           python - "$audit_dir" <<'PY'
           import sys
           from pathlib import Path
@@ -147,7 +158,7 @@ jobs:
 
           version = django.get_version()
           (Path(sys.argv[1]) / "django-latest.txt").write_text(f"Django=={version}\n")
-          print(f"Latest 5.2 patch: Django=={version}")
+          print(f"Latest supported patch: Django=={version}")
           PY
           python -m pip_audit -r "$audit_dir/django-latest.txt" --no-deps -s pypi --progress-spinner off
           python -m pip_audit -r "$audit_dir/django-latest.txt" --no-deps -s osv --progress-spinner off
