@@ -244,8 +244,52 @@ class DescriptionForm(forms.Form):
     )
 
 
+class DescriptionAdmin(AdminBoostModel):
+    """Show on the form what makes the whole description invalid.
+
+    The description can only be checked once every inline is saved. By then Django no longer
+    expects a ``ValidationError``: the transaction is undone, and the form is shown again.
+    """
+
+    _description_errors = "_providerkit_description_errors"
+
+    def validate_saved(self, obj):
+        """Raise ``ValidationError`` if ``obj`` and its inlines do not fit together."""
+        raise NotImplementedError
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        try:
+            self.validate_saved(form.instance)
+        except ValidationError as error:
+            setattr(request, self._description_errors, error.messages)
+            raise
+
+    def changeform_view(self, request, object_id=None, form_url="", extra_context=None):
+        try:
+            return super().changeform_view(request, object_id, form_url, extra_context)
+        except ValidationError:
+            if not hasattr(request, self._description_errors):
+                raise
+        return super().changeform_view(request, object_id, form_url, extra_context)
+
+    def get_form(self, request, obj=None, change=False, **kwargs):
+        form = super().get_form(request, obj, change=change, **kwargs)
+        errors = getattr(request, self._description_errors, None)
+        if not errors:
+            return form
+
+        class RefusedForm(form):
+            def clean(self):
+                data = super().clean()
+                self.add_error(None, errors)
+                return data
+
+        return RefusedForm
+
+
 @admin.register(ApiSource)
-class ApiSourceAdmin(AdminBoostModel):
+class ApiSourceAdmin(DescriptionAdmin):
     list_display = [
         "display_name",
         "code",
@@ -278,9 +322,8 @@ class ApiSourceAdmin(AdminBoostModel):
     def has_module_permission(self, request):
         return False
 
-    def save_related(self, request, form, formsets, change):
-        super().save_related(request, form, formsets, change)
-        form.instance.validate_related()
+    def validate_saved(self, obj):
+        obj.validate_related()
 
     def get_readonly_fields(self, request, obj=None):
         # What was recorded from the source refers to it by its code.
@@ -437,7 +480,7 @@ class ApiSourceAdmin(AdminBoostModel):
 
 
 @admin.register(ApiService)
-class ApiServiceAdmin(AdminBoostModel):
+class ApiServiceAdmin(DescriptionAdmin):
     list_display = ["name", "source", "result", "url"]
     inlines = [
         ServiceArgumentInline,
@@ -457,9 +500,8 @@ class ApiServiceAdmin(AdminBoostModel):
     def has_module_permission(self, request):
         return False
 
-    def save_related(self, request, form, formsets, change):
-        super().save_related(request, form, formsets, change)
-        form.instance.validate_description()
+    def validate_saved(self, obj):
+        obj.validate_description()
 
     def _trial(self, obj):
         try:

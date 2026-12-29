@@ -442,3 +442,65 @@ def test_the_command_loads_files(api, tmp_path, capsys):
     path.write_text("{}")
     with pytest.raises(CommandError):
         call_command("load_api_source", path)
+
+
+def test_a_source_that_does_not_fit_together_is_shown_again(client, source):
+    """What only the saved inlines reveal is said on the form, and nothing is recorded."""
+    login(client, superuser=True)
+    page, data = form_data(client, source)
+    services = {
+        "services-TOTAL_FORMS": "1",
+        "services-0-name": "list_countries",
+        "services-0-result": "values",
+        "services-0-value": "nothing",
+    }
+    changed = data | services | {"display_name": "Typed"}
+    answer = client.post(page.request["PATH_INFO"], changed)
+    assert answer.status_code == 200
+    form = answer.context["adminform"].form
+    assert form.non_field_errors() == [
+        "services.list_countries.value: must name one of the fields."
+    ]
+    # What was typed is still there, and the database did not change.
+    assert form["display_name"].value() == "Typed"
+    assert "list_countries" in answer.text
+    source.refresh_from_db()
+    assert source.display_name == "Numbers"
+    assert not source.services.exists()
+
+    right = changed | {"services-0-result": "records", "services-0-value": ""}
+    assert client.post(page.request["PATH_INFO"], right).status_code == 302
+    assert source.services.get().name == "list_countries"
+
+
+def test_a_new_source_that_does_not_fit_together_is_not_recorded(client, source):
+    login(client, superuser=True)
+    _page, data = form_data(client, source)
+    ApiSource.objects.all().delete()
+    data = account_form(data) | {
+        "code": "other",
+        "fields-2-name": "day",
+        "accounts-0-auth_kind": "query",
+        "accounts-0-auth_name": "format",
+    }
+    for prefix in ("parameters", "fields", "rules"):
+        data[f"{prefix}-INITIAL_FORMS"] = "0"
+        for number in range(int(data[f"{prefix}-TOTAL_FORMS"])):
+            data.pop(f"{prefix}-{number}-id", None)
+            data.pop(f"{prefix}-{number}-source", None)
+    answer = client.post(reverse(f"{ADMIN}add"), data)
+    assert answer.status_code == 200
+    assert "is already a parameter" in answer.text
+    assert not ApiSource.objects.exists()
+
+
+def test_a_service_that_does_not_fit_its_source_is_shown_again(client, source):
+    login(client, superuser=True)
+    data = {"source": source.pk, "name": "list_countries", "result": "values"}
+    data |= {"value": "nothing", "pagination_start": "1", "pagination_size": "0"}
+    for prefix in ("arguments", "parameters", "fields", "rules"):
+        data |= {f"{prefix}-TOTAL_FORMS": "0", f"{prefix}-INITIAL_FORMS": "0"}
+    answer = client.post(reverse("admin:django_providerkit_apiservice_add"), data)
+    assert answer.status_code == 200
+    assert "must name one of the fields" in answer.text
+    assert not source.services.exists()
