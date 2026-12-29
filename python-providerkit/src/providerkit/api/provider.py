@@ -161,9 +161,7 @@ class ApiProvider(ProviderBase):
         arguments = self.describe_api().services[name].arguments
 
         def method(*args, **kwargs):
-            declared = {argument.name for argument in arguments}
-            given = {key: value for key, value in kwargs.items() if key in declared}
-            return self.run_service(name, *args, **given)
+            return self.run_service(name, *args, **kwargs)
 
         method.__name__ = name
         method.__signature__ = inspect.Signature(
@@ -273,13 +271,17 @@ class ApiProvider(ProviderBase):
         """The records of a file written by ``fetch``, without those that the rules skip."""
         api = self.describe_api()
         number = 0
+        found = False
         for content in _contents(api, path):
-            for raw in find_records(parse(content, api), api.records):
+            document = parse(content, api)
+            if has_records_path(document, api.records):
+                found = True
+            for raw in find_records(document, api.records):
                 number += 1
                 item = map_record(api, raw, number)
                 if item is not None:
                     yield item
-        if not number:
+        if not found:
             raise ReadError(f"The answer has no record at '{api.records}'.")
 
     def try_out(self, limit: int = 10, service: str = "") -> Trial:

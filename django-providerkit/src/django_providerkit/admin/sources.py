@@ -278,6 +278,10 @@ class ApiSourceAdmin(AdminBoostModel):
     def has_module_permission(self, request):
         return False
 
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        form.instance.validate_related()
+
     def get_readonly_fields(self, request, obj=None):
         # What was recorded from the source refers to it by its code.
         return ["code"] if obj else []
@@ -452,6 +456,10 @@ class ApiServiceAdmin(AdminBoostModel):
 
     def has_module_permission(self, request):
         return False
+
+    def save_related(self, request, form, formsets, change):
+        super().save_related(request, form, formsets, change)
+        form.instance.validate_description()
 
     def _trial(self, obj):
         try:

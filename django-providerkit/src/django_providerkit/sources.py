@@ -11,7 +11,17 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db import models, transaction
 from providerkit import ProviderBase
 from providerkit.api import ApiProvider, Description, DescriptionError, provider_class
-from providerkit.api.description import KEY_NAMES, RESULTS, Field, Rule
+from providerkit.api.description import (
+    KEY_NAMES,
+    RESULTS,
+    Argument,
+    Field,
+    Pagination,
+    Rule,
+    Service,
+    _check_url,
+    _placeholders,
+)
 
 from .audit import AuditedModel
 from .secrets import decrypt, encrypt
@@ -156,13 +166,32 @@ class ApiSource(AuditedModel):
                 {"base": "Choose a base class registered by this project."}
             )
         try:
-            Description.load(self._own_config())
+            Description.load(self._config_to_validate())
         except DescriptionError as error:
             field = error.where.replace(".", "_")
             known = {item.name for item in self._meta.fields}
             raise ValidationError(
                 {field if field in known else "__all__": str(error)}
             ) from None
+
+    def _config_to_validate(self):
+        config = self._own_config()
+        if self.pk:
+            given = list(self.parameters.all())
+            config["params"] = {
+                item.name: item.value for item in given if item.kind == "param"
+            }
+            config["headers"] = {
+                item.name: item.value for item in given if item.kind == "header"
+            }
+        return config
+
+    def validate_related(self):
+        """Check the full description once parameters, services and accounts are saved."""
+        try:
+            Description.load(self.get_config())
+        except DescriptionError as error:
+            raise ValidationError(str(error)) from None
 
     def _own_config(self):
         return {
@@ -354,6 +383,7 @@ class ApiSource(AuditedModel):
             source.services.all().delete()
             for service in api.services.values():
                 ApiService.store(source, service)
+            source.validate_related()
         return cls.objects.get(pk=source.pk)
 
     def _store_auth(self, auth):
@@ -473,6 +503,14 @@ class ApiParameter(AuditedModel):
                 {"name": "This looks like a key. Type it in the section of the key, where it is "
                 "encrypted."}
             )  # fmt: skip
+        if (
+            self.kind == self.Kind.PARAM
+            and self.source_id
+            and (account := self.source.default_account()) is not None
+            and account.auth_kind == ApiSource.Authentication.QUERY
+            and account.auth_name == self.name
+        ):
+            raise ValidationError({"name": f"'{self.name}' already sends the key."})
         if self.kind == self.Kind.HEADER:
             try:
                 Description.load(
@@ -750,6 +788,7 @@ class ApiService(AuditedModel):
             raise ValidationError({"result": "Unknown result."})
         if self.url:
             _reject_credential_query(self.url)
+        self._check_request()
         if self.url and self.source_id:
             home = urlsplit(self.source.url)
             target = urlsplit(self.url.replace("{", "").replace("}", ""))
@@ -759,6 +798,56 @@ class ApiService(AuditedModel):
                 home.port,
             ):
                 raise ValidationError({"url": "Must stay on the site of the API."})
+
+    def _check_request(self):
+        try:
+            if self.format:
+                Description.load(
+                    {
+                        "url": "https://example.org",
+                        "format": self.format,
+                        "delimiter": self.delimiter or ",",
+                        "encoding": self.encoding or "utf-8-sig",
+                    }
+                )
+            if self.pause is not None and (
+                isinstance(self.pause, bool) or not 0 <= self.pause <= 60
+            ):
+                raise DescriptionError("pause", "must be from 0 to 60 seconds.")
+            if self.pagination_kind:
+                Pagination.load(
+                    {
+                        "kind": self.pagination_kind,
+                        "param": self.pagination_param,
+                        "start": self.pagination_start,
+                        "size_param": self.pagination_size_param,
+                        "size": self.pagination_size,
+                        "path": self.pagination_path,
+                        "total": self.pagination_total,
+                    },
+                    "pagination",
+                )
+            if self.url:
+                found = _placeholders(self.url)
+                _check_url(self.url, where="url", placeholders=found or None)
+        except DescriptionError as error:
+            field = error.where.replace(".", "_")
+            known = {item.name for item in self._meta.fields}
+            raise ValidationError(
+                {field if field in known else "__all__": str(error)}
+            ) from None
+
+    def validate_description(self):
+        try:
+            Service.load(self.name, self.get_config())
+            if self.source_id:
+                config = self.source.get_config()
+                services = dict(config.get("services") or {})
+                services[self.name] = self.get_config()
+                config["services"] = services
+                Description.load(config)
+        except DescriptionError as error:
+            raise ValidationError(str(error)) from None
 
     def get_config(self):
         config = {
@@ -850,6 +939,7 @@ class ApiService(AuditedModel):
             built.save()
         for rule in service.rules:
             ApiServiceRule(service=item, **vars(rule)).save()
+        item.validate_description()
         return item
 
 
@@ -882,6 +972,14 @@ class ApiServiceArgument(AuditedModel):
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        super().clean()
+        try:
+            Argument.load(self.get_config(), "argument")
+        except DescriptionError as error:
+            field = "target" if error.where.endswith(".target") else "name"
+            raise ValidationError({field: error.message}) from None
 
     def get_config(self):
         return {"name": self.name, "place": self.place, "target": self.target}

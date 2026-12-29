@@ -4,7 +4,14 @@ from decimal import Decimal
 import pytest
 
 from providerkit.api import Description, DescriptionError, Problem, ReadError, Record
-from providerkit.api.records import find_records, list_paths, look_up, map_record, parse
+from providerkit.api.records import (
+    find_records,
+    has_records_path,
+    list_paths,
+    look_up,
+    map_record,
+    parse,
+)
 
 URL = "https://example.org/data"
 
@@ -42,6 +49,15 @@ def test_json_with_the_records_beside_the_metadata():
     assert type(bad) is Problem
     assert bad.reason == "country: no value at 'c.id'."
     assert bad.values["value"] == 2
+
+
+def test_a_single_xml_child_is_still_a_record():
+    document = parse(
+        b'<S><Obs Y="2020"/></S>',
+        Description.load({"url": URL, "format": "xml", "records": "Obs"}),
+    )
+    assert has_records_path(document, "Obs")
+    assert len(find_records(document, "Obs")) == 1
 
 
 def test_xml_with_the_values_of_the_element_around():

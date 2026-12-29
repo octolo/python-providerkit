@@ -193,10 +193,20 @@ class BaseProviderAdmin(AdminBoostModel):
     def admin_display_name(self, obj):
         return self.format_with_help_text(obj.display_name, obj.description)
 
-    def provider_origin_display(self, obj):
-        from django_providerkit.api import api_source_for_provider
+    def changelist_view(
+        self,
+        request: HttpRequest,
+        extra_context: dict[str, Any] | None = None,
+    ) -> HttpResponseBase:
+        from django_providerkit.api import remember_configured_api_codes
 
-        if api_source_for_provider(obj.name) is not None:
+        with remember_configured_api_codes():
+            return super().changelist_view(request, extra_context)
+
+    def provider_origin_display(self, obj):
+        from django_providerkit.api import configured_api_codes
+
+        if obj.name in configured_api_codes():
             return self.format_label(_("Configured API"), "info", size="small")
         return self.format_label(_("Local"), "secondary", size="small")
 

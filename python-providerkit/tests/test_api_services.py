@@ -295,3 +295,10 @@ def test_loader_options_are_not_service_arguments(api):
     assert provider.call_service("list_countries", config={"url": "ignored"}) == [
         {"code": "FR", "name": "France"}
     ]
+
+
+def test_an_unknown_service_argument_is_refused(api):
+    api.answers["/data"] = json.dumps([{"code": "FR", "name": "France"}])
+    provider = api.provider(services=COUNTRIES)
+    with pytest.raises(DescriptionError, match="unknown argument"):
+        provider.list_countries(qurey="spain")

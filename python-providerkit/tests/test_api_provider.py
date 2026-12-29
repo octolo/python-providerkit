@@ -103,6 +103,12 @@ def test_an_answer_without_records_is_an_error(api, tmp_path):
         provider.try_out()
 
 
+def test_an_empty_record_list_can_be_read(api, tmp_path):
+    api.answers["/data"] = '{"rows": []}'
+    provider = api.provider(records="rows", fields=FIELDS)
+    assert ids(provider, tmp_path) == []
+
+
 @pytest.mark.parametrize(
     ("auth", "secret", "sent"),
     [

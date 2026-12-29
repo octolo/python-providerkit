@@ -148,7 +148,7 @@ def has_records_path(document: Any, path: str) -> bool:
 
 def _path_present(value: Any, parts: list[str]) -> bool:
     if not parts:
-        return isinstance(value, list)
+        return value is not None
     if isinstance(value, dict):
         for size in range(len(parts), 0, -1):
             key = ".".join(parts[:size])

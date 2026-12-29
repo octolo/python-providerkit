@@ -2,7 +2,14 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from typing import Any
+
+_configured_codes: ContextVar[frozenset[str] | None] = ContextVar(
+    "django_providerkit_configured_codes", default=None
+)
 
 API_PROVIDER_FIELDS = {
     "publisher": {
@@ -36,6 +43,34 @@ API_PROVIDER_FIELDS = {
         "format": "str",
     },
 }
+
+
+def _load_configured_api_codes() -> frozenset[str]:
+    from django.db.utils import OperationalError, ProgrammingError
+
+    from django_providerkit.sources import ApiSource
+
+    try:
+        return frozenset(ApiSource.objects.values_list("code", flat=True))
+    except (OperationalError, ProgrammingError):
+        return frozenset()
+
+
+def configured_api_codes() -> frozenset[str]:
+    """Codes of the configured APIs. A changelist can load them once."""
+    cached = _configured_codes.get()
+    if cached is not None:
+        return cached
+    return _load_configured_api_codes()
+
+
+@contextmanager
+def remember_configured_api_codes() -> Iterator[None]:
+    token = _configured_codes.set(_load_configured_api_codes())
+    try:
+        yield
+    finally:
+        _configured_codes.reset(token)
 
 
 def api_source_for_provider(name: str) -> Any | None:

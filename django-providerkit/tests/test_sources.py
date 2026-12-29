@@ -127,6 +127,32 @@ def test_a_service_name_must_follow_the_core_rule(source):
         service.full_clean()
 
 
+def test_source_clean_sees_a_parameter_that_already_sends_the_key(source):
+    account(source, "Main", SECRET, default=True, kind="query")
+    source.accounts.update(auth_name="fmt")
+    ApiParameter.objects.create(source=source, kind="param", name="fmt", value="json")
+    with pytest.raises(ValidationError, match="already a parameter"):
+        ApiSource.objects.get().full_clean()
+
+
+def test_a_malformed_service_url_is_refused(source):
+    from django_providerkit.sources import ApiService
+
+    service = ApiService(source=source, name="list_countries", url="not-a-url")
+    with pytest.raises(ValidationError, match="https://"):
+        service.full_clean()
+
+
+def test_a_service_argument_must_follow_the_core_rule(source):
+    from django_providerkit.sources import ApiService, ApiServiceArgument
+
+    service = ApiService(source=source, name="list_countries")
+    service.save()
+    argument = ApiServiceArgument(service=service, name="Bad Name")
+    with pytest.raises(ValidationError, match="form like query"):
+        argument.full_clean()
+
+
 def test_a_service_parameter_cannot_hold_a_key(source):
     from django_providerkit.sources import ApiService, ApiServiceParameter
 
