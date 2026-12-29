@@ -38,7 +38,7 @@ def _first_existing_json(
     lib_name: str, search_paths: list[str | Path] | None
 ) -> Path | None:
     if search_paths is None:
-        candidates: list[str | Path] = _default_json_candidates(lib_name)
+        candidates: list[Path] = _default_json_candidates(lib_name)
     else:
         candidates = [_as_path(path) for path in search_paths]
     for candidate in candidates:

@@ -1,6 +1,5 @@
 """Runtime checks for virtual models, managers, fields, and the providers view."""
 
-from django.apps import apps
 from django.contrib.auth.models import AnonymousUser, User
 from django.test import RequestFactory, TestCase, override_settings
 from virtualqueryset.models import VirtualModel
@@ -24,7 +23,11 @@ from django_providerkit.views.provider import list_providers
 class DynamicModelTests(TestCase):
     def test_generated_models_are_unmanaged_virtual_models(self):
         self.assertTrue(issubclass(ServiceProviderModel, VirtualModel))
-        for model in apps.get_app_config("django_providerkit").get_models():
+        for model in (
+            ProviderkitModel,
+            ProviderServiceModel,
+            GetProvidersServiceProviderModel,
+        ):
             self.assertFalse(model._meta.managed, model.__name__)
 
         with self.assertRaises(NotImplementedError):

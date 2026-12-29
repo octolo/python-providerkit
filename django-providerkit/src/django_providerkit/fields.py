@@ -56,9 +56,10 @@ def _resolve_provider(providers, value: str):
 class ProviderValue:
     """Wrapper around provider name string that adds _provider attribute."""
 
-    def __init__(self, value: str, package_name: str | None):
+    def __init__(self, value: str, package_name: str | None, model=None):
         self._value = value
         self._package_name = package_name
+        self._model = model
         self._provider_instance = None
 
     def __str__(self) -> str:
@@ -83,7 +84,14 @@ class ProviderValue:
                 pvk = get_providerkit()
                 providers = pvk.get_providers(lib_name=self._package_name)
                 if isinstance(providers, dict):
-                    providers = providers.values()
+                    providers = list(providers.values())
+                else:
+                    providers = list(providers)
+                from django_providerkit.api import merge_api_providers
+
+                providers = merge_api_providers(
+                    providers, self._package_name, model=self._model
+                )
                 self._provider_instance = _resolve_provider(providers, self._value)
             except Exception:
                 logger.exception(
@@ -116,13 +124,13 @@ class ProviderDescriptor:
         self.field = field
         self.package_name = package_name
 
-    def __get__(self, instance, owner=None):
+    def __get__(self, instance, _owner=None):
         if instance is None:
             return self
         value = instance.__dict__.get(self.field.attname, None)
         if not value:
             return value
-        return ProviderValue(value, self.package_name)
+        return ProviderValue(value, self.package_name, self.field.model)
 
     def __set__(self, instance, value):
         if hasattr(value, "_value"):
@@ -176,7 +184,15 @@ class ProviderField(models.CharField):
             providers = pvk.get_providers(lib_name=self.package_name)
 
             if isinstance(providers, dict):
-                providers = providers.values()
+                providers = list(providers.values())
+            else:
+                providers = list(providers)
+
+            from django_providerkit.api import merge_api_providers
+
+            providers = merge_api_providers(
+                providers, self.package_name, model=getattr(self, "model", None)
+            )
 
             for provider in providers:
                 display_name = getattr(provider, "display_name", None) or provider.name

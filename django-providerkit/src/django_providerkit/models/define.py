@@ -1,3 +1,5 @@
+from typing import Any
+
 from django.utils.translation import gettext_lazy as _
 from django.utils.text import format_lazy
 from providerkit.kit import FIELDS_PROVIDER_BASE
@@ -30,7 +32,7 @@ def build_model_field(cfg: dict, *, primary_key: bool = False):
     """Build a Django model field from ProviderKit field metadata."""
     field_format = cfg["format"]
     field_cls = fields_associations[field_format]
-    kwargs = {
+    kwargs: dict[str, Any] = {
         "verbose_name": _(cfg["label"]),
         "help_text": _(cfg["description"]),
     }
@@ -124,12 +126,12 @@ def define_provider_fields(primary_key="id", add_fields=None):
 class ServiceProperty:
     """Property descriptor with admin attributes."""
 
-    def __init__(self, func, short_description: str, boolean: bool = False):
+    def __init__(self, func, short_description: Any, boolean: bool = False):
         self.func = func
         self.short_description = short_description
         self.boolean = boolean
 
-    def __get__(self, obj, objtype=None):
+    def __get__(self, obj, _objtype=None):
         if obj is None:
             return self
         return self.func(obj)

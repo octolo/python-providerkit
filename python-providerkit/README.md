@@ -248,6 +248,29 @@ ENSURE_VIRTUALENV=1 ./service.py quality lint
 
 **Note:** The `ensure_virtualenv()` function is also automatically called by the main service, but `ENSURE_VIRTUALENV` allows you to force activation even in contexts where it might not be automatic.
 
+## Web APIs described with data
+
+`providerkit.api` calls a web API from a description: address, authentication, pages, fields and rules. It does not need Django. The key is given apart, in `secret`.
+
+```python
+from providerkit.api import ApiProvider
+
+provider = ApiProvider(
+    name="world_bank_population",
+    display_name="World Bank, population",
+    config={
+        "url": "https://api.worldbank.org/v2/country/all/indicator/SP.POP.TOTL",
+        "params": {"format": "json"},
+        "records": "1",
+        "fields": {"country": {"path": "countryiso3code"}},
+    },
+)
+```
+
+A description can declare services, with their address, arguments and result shape. `provider_class` lets that configured provider inherit a ProviderKit base class, so the base keeps its normalization. The older import `providerkit_api` still loads the same classes.
+
+Only public `https` addresses are called. `trusted_hosts` allows exceptions.
+
 ## Use Cases
 
 - Multi-provider integrations (email, SMS, payment, etc.)

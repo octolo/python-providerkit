@@ -2,11 +2,12 @@ from typing import Any
 
 from django.contrib import admin
 from django.http import HttpRequest, HttpResponseBase
+from django.shortcuts import redirect
 from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
-from django_boosted import AdminBoostModel, admin_boost_view
+from django_boosted import AdminBoostModel, admin_boost_link, admin_boost_view
 from providerkit.kit import FIELDS_PROVIDER_BASE
 from providerkit.kit.config import FIELDS_CONFIG_BASE
 from providerkit.kit.package import FIELDS_PACKAGE_BASE
@@ -66,11 +67,35 @@ class ConfigReadyFilter(BaseProviderAdminFilters):
     field = "is_config_ready"
 
 
+class OriginFilter(admin.SimpleListFilter):
+    """Filter providers by configured API or local origin."""
+
+    title = _("Origin")
+    parameter_name = "origin"
+
+    def lookups(self, request, model_admin):  # noqa: ARG002
+        return (
+            ("api", _("Configured API")),
+            ("local", _("Local")),
+        )
+
+    def queryset(self, request, queryset):  # noqa: ARG002
+        from django_providerkit.api import api_providers
+
+        if self.value() not in {"api", "local"}:
+            return queryset
+        codes = [provider.name for provider in api_providers()]
+        if self.value() == "api":
+            return queryset.filter(name__in=codes)
+        return queryset.exclude(name__in=codes)
+
+
 class BaseProviderAdmin(AdminBoostModel):
     """Admin for provider model."""
 
     list_display = [
         "admin_display_name",
+        "provider_origin_display",
         "config_status_display",
         "config_count",
         "package_status_display",
@@ -82,6 +107,7 @@ class BaseProviderAdmin(AdminBoostModel):
         (None, {"fields": tuple(FIELDS_PROVIDER_BASE.keys())}),
     ]
     list_filter = [
+        OriginFilter,
         PackagesInstalledFilter,
         ServicesImplementedFilter,
         ConfigReadyFilter,
@@ -110,7 +136,7 @@ class BaseProviderAdmin(AdminBoostModel):
             icon_html = self.boolean_icon_html(has)
             return self.format_with_help_text(icon_html, cost)
 
-        cost_and_service_display.short_description = service_name
+        cost_and_service_display.short_description = service_name  # type: ignore[attr-defined]
         return cost_and_service_display
 
     def generate_fields_costs_and_services(self):
@@ -152,25 +178,48 @@ class BaseProviderAdmin(AdminBoostModel):
     def config_status_display(self, obj):
         return self._status_display(obj, "config_status_str")
 
-    config_status_display.short_description = _("Config status")
+    config_status_display.short_description = _("Config status")  # type: ignore[attr-defined]
 
     def package_status_display(self, obj):
         return self._status_display(obj, "package_status_str")
 
-    package_status_display.short_description = _("Package status")
+    package_status_display.short_description = _("Package status")  # type: ignore[attr-defined]
 
     def service_status_display(self, obj):
         return self._status_display(obj, "service_status_str")
 
-    service_status_display.short_description = _("Service status")
+    service_status_display.short_description = _("Service status")  # type: ignore[attr-defined]
 
     def admin_display_name(self, obj):
         return self.format_with_help_text(obj.display_name, obj.description)
+
+    def provider_origin_display(self, obj):
+        from django_providerkit.api import api_source_for_provider
+
+        if api_source_for_provider(obj.name) is not None:
+            return self.format_label(_("Configured API"), "info", size="small")
+        return self.format_label(_("Local"), "secondary", size="small")
+
+    provider_origin_display.short_description = _("Origin")  # type: ignore[attr-defined]
 
     def change_fieldsets(self):
         self.add_to_fieldset("Config", list(FIELDS_CONFIG_BASE.keys()))
         self.add_to_fieldset("Packages", list(FIELDS_PACKAGE_BASE.keys()))
         self.add_to_fieldset("Services", list(FIELDS_SERVICE_BASE.keys()))
+
+    def get_fieldsets(self, request, obj=None):
+        from django_providerkit.api import API_PROVIDER_FIELDS
+
+        fieldsets = list(super().get_fieldsets(request, obj))
+        fieldsets.append((_("API"), {"fields": tuple(API_PROVIDER_FIELDS)}))
+        return fieldsets
+
+    def get_readonly_fields(self, request, obj=None):
+        from django_providerkit.api import API_PROVIDER_FIELDS
+
+        fields = list(super().get_readonly_fields(request, obj))
+        fields.extend(API_PROVIDER_FIELDS)
+        return fields
 
     @admin_boost_view("list", _("Costs"))
     def costs_list(self, request):
@@ -210,6 +259,48 @@ class ProviderkitAdmin(BaseProviderAdmin):
     def __init__(self, *args: Any, **kwargs: Any) -> None:
         super().__init__(*args, **kwargs)
         self.services_list = _without_result_links(self.services_list)
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        from django_providerkit.api import can_add_api_provider
+
+        return can_add_api_provider(request)
+
+    def add_view(
+        self,
+        request: HttpRequest,
+        form_url: str = "",
+        extra_context: dict[str, Any] | None = None,
+    ) -> HttpResponseBase:
+        if self.has_add_permission(request):
+            return redirect("admin:django_providerkit_apisource_add")
+        return super().add_view(request, form_url, extra_context)
+
+    def change_view(
+        self,
+        request: HttpRequest,
+        object_id: str,
+        form_url: str = "",
+        extra_context: dict[str, Any] | None = None,
+    ) -> HttpResponseBase:
+        from django_providerkit.api import api_source_for_provider
+
+        source = api_source_for_provider(object_id)
+        if source is not None:
+            return redirect(
+                "admin:django_providerkit_apisource_change",
+                source.pk,
+            )
+        return super().change_view(request, object_id, form_url, extra_context)
+
+    @admin_boost_link(
+        _("Add from a description"), permission="add", requires_object=False
+    )
+    def add_from_description_link(self, request: HttpRequest) -> str | None:
+        from django_providerkit.api import can_add_api_provider
+
+        if not can_add_api_provider(request):
+            return None
+        return reverse("admin:django_providerkit_apisource_load_view")
 
     def service_name_display(self, obj: ProviderServiceModel) -> str:
         url = reverse(

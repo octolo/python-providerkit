@@ -166,7 +166,7 @@ class ServiceMixin:
         """Get list of services."""
         return list(_services_cfg_mapping(self).keys())
 
-    def get_services(self) -> list[str]:
+    def get_services(self) -> list[dict[str, Any]]:
         """Get list of services."""
         return [
             {"name": key, **value} for key, value in _services_cfg_mapping(self).items()
