@@ -233,3 +233,65 @@ def test_a_configured_provider_can_inherit_a_base_class(api):
 def test_a_base_that_is_not_a_provider_is_refused():
     with pytest.raises(TypeError, match="ProviderKit provider"):
         provider_class(dict)
+
+
+def test_a_service_cannot_replace_a_provider_method():
+    with pytest.raises(DescriptionError, match="already a method"):
+        ApiProvider(
+            config={
+                "url": "https://example.org/data",
+                "services": {"run_service": {"result": "records"}},
+            }
+        )
+
+
+def test_source_parameters_stay_when_a_service_is_bound(api):
+    api.answers["/data"] = lambda request: (
+        200,
+        {},
+        json.dumps([{"code": "FR", "name": "France"}])
+        if request.query.get("format") == "json"
+        else "not json",
+    )
+    provider = api.provider(params={"format": "json"}, services=COUNTRIES)
+    assert provider.list_countries() == [{"code": "FR", "name": "France"}]
+    assert api.requests[0].query["format"] == "json"
+
+
+def test_an_empty_answer_is_an_empty_result(api):
+    api.answers["/data"] = "[]"
+    provider = api.provider(
+        services={
+            "list_countries": {
+                "fields": {"code": {"path": "code"}, "name": {"path": "name"}},
+            },
+            "one_country": {
+                "fields": {"code": {"path": "code"}},
+                "result": "one",
+            },
+        }
+    )
+    assert provider.list_countries() == []
+    assert provider.one_country() is None
+
+
+def test_a_url_only_provider_is_ready():
+    provider = ApiProvider(config={"url": "https://example.org/data"})
+    assert provider.is_config_ready()
+
+
+def test_configure_forgets_the_previous_result(api):
+    api.answers["/data"] = json.dumps([{"code": "FR", "name": "France"}])
+    api.answers["/other"] = json.dumps([{"code": "DE", "name": "Germany"}])
+    provider = api.provider(services=COUNTRIES)
+    assert provider.call_service("list_countries")[0]["code"] == "FR"
+    provider.configure({"url": api.url + "/other"})
+    assert provider.call_service("list_countries")[0]["code"] == "DE"
+
+
+def test_loader_options_are_not_service_arguments(api):
+    api.answers["/data"] = json.dumps([{"code": "FR", "name": "France"}])
+    provider = api.provider(services=COUNTRIES)
+    assert provider.call_service("list_countries", config={"url": "ignored"}) == [
+        {"code": "FR", "name": "France"}
+    ]

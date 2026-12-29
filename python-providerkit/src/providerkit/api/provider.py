@@ -2,6 +2,7 @@
 
 import copy
 import hashlib
+import inspect
 import time
 import zipfile
 from collections.abc import Iterator, Mapping
@@ -19,6 +20,7 @@ from .records import (
     ReadError,
     Record,
     find_records,
+    has_records_path,
     list_paths,
     look_up,
     map_record,
@@ -55,6 +57,28 @@ class ApiProvider(ProviderBase):
     description = "A web API described with data"
     provider_key = "key"
     config_keys = [item.name for item in fields(Description)]
+    config_defaults = {
+        "params": {},
+        "headers": {},
+        "auth": {"kind": "none", "name": ""},
+        "format": "json",
+        "delimiter": ",",
+        "encoding": "utf-8-sig",
+        "records": "",
+        "pagination": {
+            "kind": "none",
+            "param": "",
+            "start": 1,
+            "size_param": "",
+            "size": 0,
+            "path": "",
+            "total": "",
+        },
+        "pause": 0,
+        "fields": {},
+        "rules": [],
+        "services": {},
+    }
     _default_services_cfg = {
         "sample": {
             "label": "Sample",
@@ -94,7 +118,10 @@ class ApiProvider(ProviderBase):
                 "fields": {},
             },
         )
+        reserved = self._reserved_service_names()
         for name, service in services.items():
+            if name in reserved:
+                raise DescriptionError(name, "is already a method of this provider.")
             if name not in cfg:
                 cfg[name] = {
                     "label": name,
@@ -109,6 +136,18 @@ class ApiProvider(ProviderBase):
         self.services_cfg = cfg
         self._associate_mapped_fields(services)
         self.clear_services_cache()
+        if hasattr(self, "_service_results_cache"):
+            del self._service_results_cache
+
+    def _reserved_service_names(self) -> set[str]:
+        declared = {"sample"}
+        for cls in type(self).__mro__:
+            declared.update(getattr(cls, "services_cfg", {}) or {})
+            declared.update(getattr(cls, "_default_services_cfg", {}) or {})
+        reserved = set()
+        for cls in type(self).__mro__:
+            reserved.update(name for name in dir(cls) if not name.startswith("_"))
+        return reserved - declared
 
     def _associate_mapped_fields(self, services):
         """A base that left associations empty reads the names the mapping already produced."""
@@ -119,10 +158,22 @@ class ApiProvider(ProviderBase):
             self.fields_associations = {name: name for name in names}
 
     def _service_method(self, name):
+        arguments = self.describe_api().services[name].arguments
+
         def method(*args, **kwargs):
-            return self.run_service(name, *args, **kwargs)
+            declared = {argument.name for argument in arguments}
+            given = {key: value for key, value in kwargs.items() if key in declared}
+            return self.run_service(name, *args, **given)
 
         method.__name__ = name
+        method.__signature__ = inspect.Signature(
+            [
+                inspect.Parameter(
+                    argument.name, inspect.Parameter.POSITIONAL_OR_KEYWORD
+                )
+                for argument in arguments
+            ]
+        )
         return method
 
     def run_service(self, name: str, *args: Any, **kwargs: Any) -> Any:
@@ -154,22 +205,24 @@ class ApiProvider(ProviderBase):
     def _service_records(self, api: Description) -> list[dict[str, Any]]:
         rows = []
         number = 0
+        found = False
         with self._client(api) as client:
-            pages = (
-                [_ask(client, api.url, api.params)]
-                if api.pagination.kind == "none"
-                else [content for content, _ in _pages(client, api)]
-            )
-        for content in pages:
-            for raw in find_records(parse(content, api), api.records):
-                number += 1
-                item = map_record(api, raw, number)
-                if item is None:
-                    continue
-                if isinstance(item, Problem):
-                    raise ReadError(item.reason)
-                rows.append(dict(item.values))
-        if not number:
+            if api.pagination.kind == "none":
+                documents = [parse(_ask(client, api.url, api.params), api)]
+            else:
+                documents = (document for _content, document in _pages(client, api))
+            for document in documents:
+                if has_records_path(document, api.records):
+                    found = True
+                for raw in find_records(document, api.records):
+                    number += 1
+                    item = map_record(api, raw, number)
+                    if item is None:
+                        continue
+                    if isinstance(item, Problem):
+                        raise ReadError(item.reason)
+                    rows.append(dict(item.values))
+        if not found:
             raise ReadError(f"The answer has no record at '{api.records}'.")
         return rows
 

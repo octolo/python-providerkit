@@ -5,6 +5,7 @@ reach the services that only this machine can see, such as a database or the met
 provider.
 """
 
+import base64
 import ipaddress
 import socket
 import time
@@ -205,7 +206,7 @@ class Client:
             self._check(url)
             headers, query = dict(self.headers), dict(params or {}) if hop == 0 else {}
             if _origin(url) == origin:
-                self._sign(headers, query if hop == 0 else {})
+                self._sign(headers, query)
             elif hop:
                 headers = {}  # A header may hold something meant for the first host only.
             answer, location = self._send(url, headers, query)
@@ -309,7 +310,14 @@ class Client:
         """``text`` without the key, for what an API may repeat."""
         if not self.secret:
             return text
-        for form in {self.secret, quote(self.secret, safe=""), quote_plus(self.secret)}:
+        token = base64.b64encode(self.secret.encode()).decode()
+        forms = {
+            self.secret,
+            quote(self.secret, safe=""),
+            quote_plus(self.secret),
+            token,
+        }
+        for form in forms:
             text = text.replace(form, "•••")
         return text
 

@@ -149,6 +149,9 @@ def test_paths_are_listed_with_their_values():
     [
         ({"url": "ftp://example.org"}, "url"),
         ({"url": "https://user:pass@example.org"}, "url"),
+        ({"url": "https://example.org/?api_key=secret"}, "url"),
+        ({"params": {"token": "secret"}}, "params"),
+        ({"headers": {"Authorization": "secret"}}, "headers"),
         ({"url": "https://example.org:port/"}, "url"),
         ({"code": "import os"}, "description"),
         ({"fields": {"a": {"path": "x", "code": "1"}}}, "fields.a"),

@@ -55,10 +55,13 @@ class ProviderListExecute:
         previous = getattr(provider, "config_index", 1)
         try:
             for config_index in indexes:
-                if self._call_provider(
-                    provider, command, config_index, pv_executed, *args, **kwargs
+                if (
+                    self._call_provider(
+                        provider, command, config_index, pv_executed, *args, **kwargs
+                    )
+                    and first
                 ):
-                    return first
+                    return True
         finally:
             if hasattr(provider, "use_config_index"):
                 provider.use_config_index(previous)

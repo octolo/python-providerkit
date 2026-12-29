@@ -104,17 +104,62 @@ def test_a_configured_provider_inherits_a_registered_base(source, settings):
         ApiSource.load(data)
 
 
-def test_a_service_survives_the_database(source, api):
+def test_replacing_a_description_drops_the_previous_services(source):
     data = source.export()
     data["config"]["services"] = {
-        "list_places": {
-            "fields": {"place": {"path": "at.id", "required": False}},
+        "list_countries": {
+            "fields": {"code": {"path": "at.id", "required": False}},
             "result": "records",
         }
     }
     stored = ApiSource.load(data)
-    assert stored.export()["config"]["services"]["list_places"]["result"] == "records"
-    assert stored.get_provider().list_places()[0]["place"] == "FR"
+    exported = stored.export()
+    exported["config"].pop("services")
+    ApiSource.load(exported)
+    assert not ApiSource.objects.get().services.exists()
+
+
+def test_a_service_name_must_follow_the_core_rule(source):
+    from django_providerkit.sources import ApiService
+
+    service = ApiService(source=source, name="Bad Name")
+    with pytest.raises(ValidationError, match="list_countries"):
+        service.full_clean()
+
+
+def test_a_service_parameter_cannot_hold_a_key(source):
+    from django_providerkit.sources import ApiService, ApiServiceParameter
+
+    service = ApiService(source=source, name="list_countries")
+    service.save()
+    parameter = ApiServiceParameter(
+        service=service, kind="header", name="Authorization", value="secret"
+    )
+    with pytest.raises(ValidationError, match="key"):
+        parameter.full_clean()
+
+
+def test_get_provider_can_use_a_later_account_when_the_first_key_is_unreadable(source):
+    main = account(source, "Main", SECRET, default=True)
+    account(source, "Other", "other-key")
+    main.encrypted_secret = "broken"
+    main.save()
+    assert source.get_provider("Other").secret == "other-key"
+
+
+def test_a_service_survives_the_database(source, api):
+    data = source.export()
+    data["config"]["services"] = {
+        "list_countries": {
+            "fields": {"code": {"path": "at.id", "required": False}},
+            "result": "records",
+        }
+    }
+    stored = ApiSource.load(data)
+    assert (
+        stored.export()["config"]["services"]["list_countries"]["result"] == "records"
+    )
+    assert stored.get_provider().list_countries()[0]["code"] == "FR"
     again = ApiSource.load(json.loads(json.dumps(stored.export())))
     assert again.export() == stored.export()
 

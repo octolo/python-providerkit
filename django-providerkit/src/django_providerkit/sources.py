@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+from urllib.parse import parse_qsl, urlsplit
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
@@ -9,7 +11,7 @@ from django.core.validators import MaxValueValidator, MinValueValidator, RegexVa
 from django.db import models, transaction
 from providerkit import ProviderBase
 from providerkit.api import ApiProvider, Description, DescriptionError, provider_class
-from providerkit.api.description import RESULTS, Field, Rule
+from providerkit.api.description import KEY_NAMES, RESULTS, Field, Rule
 
 from .audit import AuditedModel
 from .secrets import decrypt, encrypt
@@ -19,10 +21,7 @@ ABOUT = (
     "display_name", "publisher", "license", "license_url", "citation", "site_url",
     "documentation_url",
 )  # fmt: skip
-_KEY_NAMES = {
-    "authorization", "proxy-authorization", "x-api-key", "api-key", "api_key", "apikey", "key",
-    "token", "access_token", "password", "secret", "cookie",
-}  # fmt: skip
+_KEY_NAMES = KEY_NAMES
 
 
 class ApiSource(AuditedModel):
@@ -291,7 +290,6 @@ class ApiSource(AuditedModel):
 
         provider.get_config_indexes = indexes
         provider.use_config_index = use
-        use(1)
 
     def _use_account(self, provider, account):
         provider.secret = account.secret_for(self.url)
@@ -353,10 +351,9 @@ class ApiSource(AuditedModel):
                 part.source = source
                 part.full_clean()
                 part.save()
-            if "services" in (data.get("config") or {}):
-                source.services.all().delete()
-                for service in api.services.values():
-                    ApiService.store(source, service)
+            source.services.all().delete()
+            for service in api.services.values():
+                ApiService.store(source, service)
         return cls.objects.get(pk=source.pk)
 
     def _store_auth(self, auth):
@@ -738,6 +735,11 @@ class ApiService(AuditedModel):
 
     def clean(self):
         super().clean()
+        if (
+            not re.fullmatch(r"[a-z][a-z0-9_]*", self.name or "")
+            or self.name == "sample"
+        ):
+            raise ValidationError({"name": "Use a service name like list_countries."})
         catalog = _catalog()
         if catalog is not None and self.name not in catalog:
             raise ValidationError({"name": "Choose a service of this project."})
@@ -746,9 +748,9 @@ class ApiService(AuditedModel):
             raise ValidationError({"hook": "Choose a hook registered by this project."})
         if self.result not in RESULTS:
             raise ValidationError({"result": "Unknown result."})
+        if self.url:
+            _reject_credential_query(self.url)
         if self.url and self.source_id:
-            from urllib.parse import urlsplit
-
             home = urlsplit(self.source.url)
             target = urlsplit(self.url.replace("{", "").replace("}", ""))
             if (target.scheme, target.hostname, target.port) != (
@@ -824,19 +826,24 @@ class ApiService(AuditedModel):
         if service.pagination is not None:
             for name, value in vars(service.pagination).items():
                 setattr(item, f"pagination_{name}", value)
+        item.full_clean()
         item.save()
         for argument in service.arguments:
-            ApiServiceArgument(
+            argument_row = ApiServiceArgument(
                 service=item,
                 name=argument.name,
                 place=argument.place,
                 target=argument.target,
-            ).save()
+            )
+            argument_row.full_clean()
+            argument_row.save()
         for kind, values in (("param", service.params), ("header", service.headers)):
             for name, value in values.items():
-                ApiServiceParameter(
+                parameter = ApiServiceParameter(
                     service=item, kind=kind, name=name, value=value
-                ).save()
+                )
+                parameter.full_clean()
+                parameter.save()
         for name, field in service.fields.items():
             built = ApiServiceField.build(name, field)
             built.service = item
@@ -902,6 +909,33 @@ class ApiServiceParameter(AuditedModel):
 
     def __str__(self):
         return self.name
+
+    def clean(self):
+        super().clean()
+        if self.name.lower() in _KEY_NAMES:
+            raise ValidationError(
+                {"name": "This looks like a key. Type it in the section of the key, where it is "
+                "encrypted."}
+            )  # fmt: skip
+        if self.kind == ApiParameter.Kind.HEADER:
+            try:
+                Description.load(
+                    {"url": "https://example.org", "headers": {self.name: self.value}}
+                )
+            except DescriptionError as error:
+                raise ValidationError(error.message) from None
+
+
+def _reject_credential_query(url):
+    query = urlsplit(url.replace("{", "").replace("}", "")).query
+    for name, _value in parse_qsl(query, keep_blank_values=True):
+        if name.lower() in _KEY_NAMES:
+            raise ValidationError(
+                {
+                    "url": "This address holds a key. Type the key in the account, "
+                    "where it is encrypted."
+                }
+            )
 
 
 class ApiServiceField(AuditedModel):

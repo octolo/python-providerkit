@@ -130,6 +130,28 @@ def test_the_key_is_sent(api, auth, secret, sent):
         api.provider(auth=auth).try_out()
 
 
+def test_a_basic_error_never_shows_the_encoded_key(api):
+    api.answers["/data"] = (401, {}, "Basic bWU6eA==")
+    provider = api.provider(auth={"kind": "basic"}, secret="me:x")
+    with pytest.raises(ApiError) as error:
+        provider.try_out()
+    assert "bWU6eA==" not in "".join(traceback.format_exception(error.value))
+
+
+def test_a_same_origin_redirect_still_sends_the_query_key(api):
+    api.answers["/data"] = lambda request: (302, {"Location": "/ready"}, "")
+    api.answers["/ready"] = lambda request: (
+        (200, {}, '[{"id": 1}]')
+        if request.query.get("key") == "s3cret"
+        else (401, {}, "missing")
+    )
+    provider = api.provider(
+        auth={"kind": "query", "name": "key"}, secret="s3cret", fields=FIELDS
+    )
+    assert provider.sample() == [{"id": 1}]
+    assert api.requests[1].query["key"] == "s3cret"
+
+
 @pytest.mark.parametrize("status", [403, 500, 429])
 def test_an_error_never_shows_the_key(api, status):
     api.answers["/data"] = lambda request: (

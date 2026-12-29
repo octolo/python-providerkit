@@ -141,6 +141,28 @@ def find_records(document: Any, path: str) -> list[Raw]:
     return list(_walk(document, path.split(".") if path else [], (), document))
 
 
+def has_records_path(document: Any, path: str) -> bool:
+    """Whether ``path`` is present, even when the collection there is empty."""
+    return _path_present(document, path.split(".") if path else [])
+
+
+def _path_present(value: Any, parts: list[str]) -> bool:
+    if not parts:
+        return isinstance(value, list)
+    if isinstance(value, dict):
+        for size in range(len(parts), 0, -1):
+            key = ".".join(parts[:size])
+            if key in value:
+                return _path_present(value[key], parts[size:])
+        return False
+    if isinstance(value, list):
+        if parts[0].isdecimal():
+            index = int(parts[0])
+            return index < len(value) and _path_present(value[index], parts[1:])
+        return any(_path_present(item, parts) for item in value)
+    return False
+
+
 def _walk(value, parts, parents, document) -> Iterator[Raw]:
     if not parts:
         for item in value if isinstance(value, list) else [value]:

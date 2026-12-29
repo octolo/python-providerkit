@@ -24,6 +24,23 @@ RESULTS = ("records", "values", "one")
 PLACES = ("path", "param")
 _ARGUMENT = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 _SERVICE = re.compile(r"[a-z][a-z0-9_]*\Z")
+#: Names that hold a key. The key itself is given apart, never in a description.
+KEY_NAMES = frozenset(
+    {
+        "authorization",
+        "proxy-authorization",
+        "x-api-key",
+        "api-key",
+        "api_key",
+        "apikey",
+        "key",
+        "token",
+        "access_token",
+        "password",
+        "secret",
+        "cookie",
+    }
+)
 
 
 class DescriptionError(ValueError):
@@ -309,6 +326,8 @@ class Service:
         self._check_pause(where)
         _texts(self.params, f"{where}.params")
         _texts(self.headers, f"{where}.headers")
+        _check_credential_names(self.params, f"{where}.params")
+        _check_credential_names(self.headers, f"{where}.headers")
         _one_of(self.result, RESULTS, f"{where}.result")
         if self.result == "values" and self.value not in self.fields:
             raise DescriptionError(f"{where}.value", "must name one of the fields.")
@@ -390,7 +409,7 @@ def _apply_arguments(
     source: Description, service: Service, given: Mapping[str, str]
 ) -> tuple[str, dict[str, str]]:
     url = service.url or source.url
-    params = dict(service.params)
+    params = {**source.params, **service.params}
     for argument in service.arguments:
         value = given[argument.name]
         if argument.place == "path":
@@ -491,7 +510,19 @@ def _check_url(url: str, *, where: str, placeholders: set[str] | None = None):
         "{" in (parts.hostname or "") or "}" in (parts.hostname or "")
     ):
         raise DescriptionError(where, "must not hold an argument in the host.")
+    _check_credential_names(
+        (name for name, _value in parse_qsl(parts.query, keep_blank_values=True)),
+        where,
+    )
     return parts
+
+
+def _check_credential_names(names, where: str) -> None:
+    for name in names:
+        if name.lower() in KEY_NAMES:
+            raise DescriptionError(
+                where, f"'{name}' looks like a key. Give the key apart."
+            )
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -571,10 +602,12 @@ class Description:
         if _placeholders(self.url):
             raise DescriptionError("url", "must not hold an argument.")
         _texts(self.params, "params")
+        _check_credential_names(self.params, "params")
         return parts
 
     def _check_headers(self):
         _texts(self.headers, "headers")
+        _check_credential_names(self.headers, "headers")
         for name, value in self.headers.items():
             if not name.isascii() or any(char in name + value for char in "\r\n"):
                 raise DescriptionError("headers", f"'{name}' is not a valid header.")
