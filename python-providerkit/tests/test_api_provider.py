@@ -80,6 +80,18 @@ def test_not_found_ends_the_pages(api, tmp_path):
     assert ids(provider, tmp_path) == [1]
 
 
+def test_pages_together_cannot_exceed_the_byte_limit(api, tmp_path, monkeypatch):
+    first = rows(1)[2]
+    monkeypatch.setattr("providerkit.api.provider.MAX_BYTES", len(first.encode()) + 1)
+    api.answers["/data"] = lambda request: rows(int(request.query["page"]))
+    provider = api.provider(
+        records="rows", pagination={"kind": "page", "param": "page"}, fields=FIELDS
+    )
+    with pytest.raises(ApiError, match="larger than"):
+        provider.fetch(tmp_path / "file")
+    assert len(api.requests) == 2
+
+
 def test_an_api_that_ignores_the_page_is_noticed(api, tmp_path):
     api.answers["/data"] = rows(1)[2]
     provider = api.provider(records="rows", pagination={"kind": "page", "param": "p"})

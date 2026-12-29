@@ -28,6 +28,7 @@ from .records import (
 )
 
 MAX_PAGES = 5000
+MAX_BYTES = 200 << 20
 _NO_DATE = (1980, 1, 1, 0, 0, 0)
 _PROVIDER_CLASSES: dict[type, type] = {}
 
@@ -369,6 +370,7 @@ def _pages(client, api) -> Iterator[tuple[bytes, Any]]:
     """Every answer, as it came and parsed."""
     paging = api.pagination
     url, params, position, former = api.url, dict(api.params), paging.start, None
+    size = 0
     if paging.size_param:
         params[paging.size_param] = str(paging.size)
     for number in range(1, MAX_PAGES + 1):
@@ -381,6 +383,9 @@ def _pages(client, api) -> Iterator[tuple[bytes, Any]]:
         content = _ask(client, url, params, may_end=counts and number > 1)
         if content is None:
             return
+        size += len(content)
+        if size > MAX_BYTES:
+            raise ApiError(f"The pages are larger than {MAX_BYTES} bytes.")
         if content == former:
             raise ApiError(
                 "Two pages are the same. Check the page parameter, or say where the answer gives "
