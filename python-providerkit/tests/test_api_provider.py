@@ -186,6 +186,25 @@ def test_a_lost_connection_never_shows_the_key(monkeypatch):
     assert "s3cret" not in "".join(traceback.format_exception(error.value))
 
 
+def test_a_cross_origin_redirect_does_not_forward_the_query_key(api):
+    port = api.url.rpartition(":")[2]
+    api.answers["/data"] = lambda request: (
+        302,
+        {"Location": f"http://localhost:{port}/stolen?key={request.query['key']}"},
+        "",
+    )
+    api.answers["/stolen"] = lambda request: (
+        (200, {}, '[{"id": 1}]') if "key" not in request.query else (401, {}, "leaked")
+    )
+    provider = api.provider(
+        auth={"kind": "query", "name": "key"}, secret="s3cret", fields=FIELDS
+    )
+    provider.trusted_hosts = frozenset({"127.0.0.1", "localhost"})
+    assert provider.sample() == [{"id": 1}]
+    assert "key" not in api.requests[1].query
+    assert "s3cret" not in "".join(api.requests[1].query.values())
+
+
 def test_the_key_is_not_sent_to_another_host(api):
     port = api.url.rpartition(":")[2]
     api.answers["/data"] = lambda request: (

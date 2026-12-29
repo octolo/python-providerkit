@@ -201,7 +201,11 @@ class BaseProviderAdmin(AdminBoostModel):
         from django_providerkit.api import remember_configured_api_codes
 
         with remember_configured_api_codes():
-            return super().changelist_view(request, extra_context)
+            response = super().changelist_view(request, extra_context)
+            # TemplateResponse renders after the view returns.
+            if hasattr(response, "render") and not response.is_rendered:
+                response.render()
+            return response
 
     def provider_origin_display(self, obj):
         from django_providerkit.api import configured_api_codes

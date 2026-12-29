@@ -103,6 +103,11 @@ def test_csv():
             Decimal("1234567.5"),
         ),
         ("12.5", {"type": "decimal", "multiplier": "1000"}, Decimal("12500")),
+        (
+            "1e60",
+            {"type": "decimal", "multiplier": "1e60"},
+            "v: '1E+60' cannot be read as decimal.",
+        ),
         ("81.3048780487805", {"type": "decimal", "decimals": 2}, Decimal("81.30")),
         ("81.5", {"type": "decimal", "decimals": 2}, Decimal("81.5")),
         ('"NaN"', {"type": "decimal"}, "v: 'NaN' cannot be read as decimal."),
@@ -174,6 +179,10 @@ def test_paths_are_listed_with_their_values():
         ({"fields": {"a": {}}}, "fields.a"),
         ({"fields": {"a": {"path": "x", "type": "python"}}}, "fields.a.type"),
         ({"fields": {"a": {"path": "x", "multiplier": "2*3"}}}, "fields.a.multiplier"),
+        (
+            {"fields": {"a": {"path": "x", "multiplier": "1e200"}}},
+            "fields.a.multiplier",
+        ),
         ({"fields": {"a": {"path": "x", "decimals": "2"}}}, "fields.a.decimals"),
         ({"rules": [{"path": "x", "test": "matches"}]}, "rules.1.test"),
         ({"rules": [{"path": "x"}]}, "rules.1"),

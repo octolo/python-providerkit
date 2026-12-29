@@ -1,7 +1,9 @@
 """Configured APIs are providers of the Django ProviderKit catalog."""
 
 from django.contrib.auth.models import User
+from django.db import connection
 from django.test import TestCase
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
 from django_providerkit.fields import ProviderField, ProviderValue
@@ -69,6 +71,18 @@ class ApiProviderTests(TestCase):
         self.assertContains(response, "Origin")
         self.assertContains(response, 'class="boost-label info small"')
         self.assertContains(response, 'class="boost-label secondary small"')
+
+        with CaptureQueriesContext(connection) as queries:
+            listed = self.client.get(
+                reverse("admin:django_providerkit_providerkitmodel_changelist")
+            )
+        self.assertEqual(listed.status_code, 200)
+        code_queries = [
+            query["sql"]
+            for query in queries.captured_queries
+            if 'SELECT "django_providerkit_apisource"."code"' in query["sql"]
+        ]
+        self.assertLessEqual(len(code_queries), 2)
 
         api_only = self.client.get(
             reverse("admin:django_providerkit_providerkitmodel_changelist"),

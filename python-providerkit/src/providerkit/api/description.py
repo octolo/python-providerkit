@@ -187,14 +187,18 @@ class Field(_Part):
                 f"{where}.decimals", "must be a whole number, or null."
             )
         try:
-            usable = (
-                Decimal(self.multiplier).is_finite() and Decimal(self.multiplier) != 0
-            )
+            multiplier = Decimal(self.multiplier)
+            usable = multiplier.is_finite() and multiplier != 0
         except InvalidOperation:
             usable = False
+            multiplier = None
         if not usable:
             raise DescriptionError(
                 f"{where}.multiplier", "must be a number other than 0."
+            )
+        if multiplier is not None and abs(multiplier.adjusted()) > 100:
+            raise DescriptionError(
+                f"{where}.multiplier", "must stay within 100 digits."
             )
 
 

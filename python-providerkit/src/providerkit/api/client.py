@@ -11,7 +11,15 @@ import socket
 import time
 from collections.abc import Mapping
 from dataclasses import dataclass
-from urllib.parse import quote, quote_plus, urljoin, urlsplit
+from urllib.parse import (
+    parse_qsl,
+    quote,
+    quote_plus,
+    urlencode,
+    urljoin,
+    urlsplit,
+    urlunsplit,
+)
 
 import requests
 from providerkit.kit.retry import (
@@ -213,6 +221,8 @@ class Client:
             if location is None:
                 return answer
             url = urljoin(url, location)
+            if self.secret and _origin(url) != origin:
+                url = self._url_without_secret(url)
         raise ApiError(f"{public_address(url)}: too many redirections.")
 
     def _sign(self, headers, query):
@@ -310,16 +320,45 @@ class Client:
         """``text`` without the key, for what an API may repeat."""
         if not self.secret:
             return text
+        for form in self._secret_forms():
+            text = text.replace(form, "•••")
+        return text
+
+    def _secret_forms(self) -> set[str]:
         token = base64.b64encode(self.secret.encode()).decode()
-        forms = {
+        return {
             self.secret,
             quote(self.secret, safe=""),
             quote_plus(self.secret),
             token,
         }
-        for form in forms:
-            text = text.replace(form, "•••")
-        return text
+
+    def _url_without_secret(self, url: str) -> str:
+        """Drop the key from a cross-origin address before it is asked."""
+        forms = {form for form in self._secret_forms() if form}
+        parts = urlsplit(url)
+        query = parse_qsl(parts.query, keep_blank_values=True)
+        kept = [
+            (name, value)
+            for name, value in query
+            if value not in forms and name != self.auth.name
+        ]
+        cleaned = (
+            url
+            if kept == query
+            else urlunsplit(
+                (
+                    parts.scheme,
+                    parts.netloc,
+                    parts.path,
+                    urlencode(kept),
+                    parts.fragment,
+                )
+            )
+        )
+        if any(form in cleaned for form in forms):
+            raise ApiError("The redirection holds the key.")
+        return cleaned
 
 
 def _origin(url):

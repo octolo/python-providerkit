@@ -231,6 +231,8 @@ def _number(text, field: Field):
     multiplier = Decimal(field.multiplier)
     if multiplier != 1:
         number *= multiplier
+    if not number.is_finite() or abs(number.adjusted()) > _MAX_EXPONENT:
+        raise ValueError
     exponent = number.as_tuple().exponent
     if (
         field.decimals is not None
