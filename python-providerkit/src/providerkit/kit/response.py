@@ -4,6 +4,8 @@ import re
 import xml.etree.ElementTree as ET
 from typing import TYPE_CHECKING, Any, cast
 
+from defusedxml.ElementTree import ParseError, fromstring
+
 if TYPE_CHECKING:
     from collections.abc import Callable
 
@@ -39,8 +41,8 @@ def _sanitize_xml_name(name: str) -> str:
         # Expat can reject some names allowed by the XML specification.
         # Only the name already filtered above is used in this probe.
         try:
-            ET.fromstring(f"<{cleaned}/>")
-        except ET.ParseError:
+            fromstring(f"<{cleaned}/>")
+        except ParseError:
             cleaned = _NON_ASCII_CHAR.sub("_", cleaned)
     return cleaned
 

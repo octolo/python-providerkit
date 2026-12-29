@@ -9,6 +9,7 @@ from django_providerkit.models import ProviderkitModel, ProviderServiceModel
 
 from .provider import BaseProviderAdmin, ProviderkitAdmin
 from .service import ProviderServiceAdmin
+from .sources import ApiServiceAdmin, ApiSourceAdmin  # noqa: F401
 
 
 class ProviderServiceChangeAdmin(ProviderServiceAdmin):

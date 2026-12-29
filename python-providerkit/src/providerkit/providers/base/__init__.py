@@ -117,8 +117,8 @@ class ProviderListBase(
 
     def _forward_get_providers(self, *args, **kwargs) -> list[ProviderBase]:
         get_providers_func: Callable[..., list[ProviderBase]] = cast(
-            "Callable[..., list[ProviderBase]]", self.get_providers
-        )  # type: ignore[attr-defined]
+            "Callable[..., list[ProviderBase]]", getattr(self, "get_providers")
+        )
         return get_providers_func(*args, **kwargs)
 
     def get_config(self, *args, **kwargs) -> list[ProviderBase]:

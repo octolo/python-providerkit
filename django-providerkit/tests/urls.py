@@ -12,6 +12,7 @@ urlpatterns = [
     path("", RedirectView.as_view(url="/admin/", permanent=False)),
     path("admin/", admin.site.urls),
     path("django_providerkit/", include("django_providerkit.urls")),
+    path("demo-data/", include("tests.demo.urls")),
 ]
 
 _version = f"(Django {django.get_version()}, ProviderKit {providerkit.__version__}/{django_providerkit.__version__})"

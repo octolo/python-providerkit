@@ -58,12 +58,10 @@ jobs:
         working-directory: ${{ matrix.working_directory }}
         run: |
           python -m pip install --upgrade pip
+          if [ "${{ matrix.package_name }}" = "django-providerkit" ]; then
+            python -m pip install -e ../python-providerkit
+          fi
           python -m pip install -e ".[test]"
-
-      - name: Install local providerkit
-        if: ${{ matrix.package_name == 'django-providerkit' }}
-        working-directory: ${{ matrix.working_directory }}
-        run: python -m pip install -e ../python-providerkit
 
       - name: Install Django
         if: ${{ matrix.package_name == 'django-providerkit' }}
@@ -197,7 +195,13 @@ jobs:
           echo "Bandit requires review for ${{ matrix.package }}." >> "$GITHUB_STEP_SUMMARY"
       - name: Audit runtime dependencies
         working-directory: ${{ matrix.package }}
-        run: python -m pip_audit . --progress-spinner off
+        run: |
+          if [ "${{ matrix.package }}" = "django-providerkit" ]; then
+            wheel_dir="$(mktemp -d)"
+            python -m pip wheel ../python-providerkit --no-deps -w "$wheel_dir"
+            export PIP_FIND_LINKS="$wheel_dir"
+          fi
+          python -m pip_audit . --progress-spinner off
 
   build:
     name: Build ${{ matrix.package_name }}

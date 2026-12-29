@@ -40,6 +40,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_boosted.middleware.CurrentUserMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -81,6 +82,31 @@ ROOT_URLCONF = "tests.urls"
 INSTALLED_APPS += [
     "django_boosted",
     "django_providerkit",
+    "tests.demo",
+]
+
+PROVIDERKIT_PROVIDERS = [
+    {
+        "class": "tests.demo.providers.france.FranceAlphabetProvider",
+        "config": {},
+    },
+    {
+        "class": "tests.demo.providers.spain.SpainAlphabetProvider",
+        "config": {},
+    },
+    {
+        "class": "tests.demo.providers.japan.JapanAlphabetProvider",
+        "config": {},
+    },
+    {
+        "class": "tests.demo.providers.countries.LocalCountriesProvider",
+        "config": {},
+    },
+]
+
+DJANGO_BOOSTED_VIEW_MODULES = [
+    "tests.demo.boosted_views",
+    "tests.api_boosted_views",
 ]
 
 PROVIDERKIT_PREFIX = "PROVIDERKIT"
@@ -88,3 +114,38 @@ PROVIDERKIT_PROVIDERVIEW = True
 PROVIDERKIT_PROVIDERVIEW_AUTH = True
 PROVIDERKIT_ADDRESSVIEW = True
 PROVIDERKIT_ADDRESSVIEW_AUTH = True
+
+SILENCED_SYSTEM_CHECKS = ["fields.W163"]
+PROVIDERKIT_API_TRUSTED_HOSTS = ["127.0.0.1", "localhost"]
+PROVIDERKIT_API_SERVICES = {
+    "list_countries": {
+        "arguments": [],
+        "fields": ["code", "name"],
+        "result": "records",
+    },
+    "get_alphabet": {
+        "arguments": [],
+        "fields": ["letter"],
+        "result": "values",
+        "value": "letter",
+    },
+}
+PROVIDERKIT_API_HOOKS = {}
+PROVIDERKIT_API_BASES = {
+    "alphabet": "tests.demo.providers.base.AlphabetProvider",
+    "countries": "tests.demo.providers.base.CountriesProvider",
+}
+PROVIDERKIT_API_FIELDS = {
+    "code": "Code",
+    "country": "Country",
+    "currency": "Currency",
+    "day": "Day",
+    "letter": "Letter",
+    "magnitude": "Magnitude",
+    "name": "Name",
+    "place": "Place",
+    "rate": "Rate",
+    "title": "Title",
+    "value": "Value",
+    "year": "Year",
+}

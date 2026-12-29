@@ -1,6 +1,6 @@
 # ProviderKit
 
-Monorepo containing **providerkit** (Python library for provider management) and **django-providerkit** (Django integration).
+Monorepo containing **providerkit** (Python library for provider management) and **django-providerkit** (Django integration). Both can call a web API described with data.
 
 ## Packages
 
@@ -30,11 +30,11 @@ Django interface for ProviderKit. Integrates providerkit into Django application
 
 ```
 providerkit/
-├── python-providerkit/     # Core library
+├── python-providerkit/     # Core library, including APIs described with data
 │   ├── src/providerkit/
 │   ├── docs/
 │   └── ...
-├── django-providerkit/     # Django integration
+├── django-providerkit/     # Django integration, including the API admin
 │   ├── src/django_providerkit/
 │   ├── docs/
 │   └── ...

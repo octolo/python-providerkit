@@ -16,13 +16,19 @@ class Audit:
         self.failures: list[str] = []
         self.skipped: list[str] = []
 
-    def run(self, name: str, cwd: Path, *command: str) -> None:
+    def run(
+        self,
+        name: str,
+        cwd: Path,
+        *command: str,
+        env: dict[str, str] | None = None,
+    ) -> None:
         display = (
             subprocess.list2cmdline(command) if os.name == "nt" else shlex.join(command)
         )
         print(f"\n## {name} ({cwd.relative_to(ROOT)})\n\n$ {display}\n", flush=True)
         try:
-            result = subprocess.run(command, cwd=cwd, check=False)
+            result = subprocess.run(command, cwd=cwd, env=env, check=False)
         except OSError as exc:
             print(f"Could not start command: {exc}", flush=True)
             self.failures.append(f"{name}: {exc}")
@@ -124,7 +130,7 @@ class Audit:
             "-ll",
             "-ii",
         )
-        self.module(f"{label}: dependency audit", package, "pip_audit", ".")
+        self.dependency_audit(package)
         self.module(
             f"{label}: dead code",
             package,
@@ -182,6 +188,47 @@ class Audit:
         )
         self.module(f"{label}: typing", package, "mypy", "src")
         self.build(package)
+
+    def dependency_audit(self, package: Path) -> None:
+        label = package.relative_to(ROOT)
+        sibling = ROOT / "python-providerkit"
+        if package.name != "django-providerkit" or not sibling.is_dir():
+            self.module(f"{label}: dependency audit", package, "pip_audit", ".")
+            return
+
+        # pip-audit resolves django-providerkit from PyPI. The matching
+        # providerkit is still only in this checkout until both are published.
+        with TemporaryDirectory(prefix="providerkit-wheel-") as directory:
+            built = subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pip",
+                    "wheel",
+                    str(sibling),
+                    "--no-deps",
+                    "-w",
+                    directory,
+                ],
+                cwd=package,
+                check=False,
+            )
+            if built.returncode:
+                self.failures.append(
+                    f"{label}: dependency audit: could not build local providerkit"
+                )
+                return
+            environment = os.environ.copy()
+            environment["PIP_FIND_LINKS"] = directory
+            self.run(
+                f"{label}: dependency audit",
+                package,
+                sys.executable,
+                "-m",
+                "pip_audit",
+                ".",
+                env=environment,
+            )
 
 
 def main() -> int:

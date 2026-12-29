@@ -23,6 +23,12 @@ class BaseProviderManager(VirtualManager):
 
         if isinstance(providers, dict):
             providers = list(providers.values())
+        else:
+            providers = list(providers)
+
+        from django_providerkit.api import merge_api_providers
+
+        providers = merge_api_providers(providers, self.package_name)
 
         # Store providers in manager cache
         self._providers_by_name.clear()
@@ -33,8 +39,8 @@ class BaseProviderManager(VirtualManager):
 
 
 class BaseServiceProviderManager(VirtualManager):
-    _commands = {}
-    _args_available = []
+    _commands: dict[str, Any] = {}
+    _args_available: list[str] = []
     _default_command = None
 
     def __init__(self, **kwargs: Any):
@@ -42,9 +48,9 @@ class BaseServiceProviderManager(VirtualManager):
         for arg in self._args_available:
             setattr(self, arg, kwargs.get(arg))
         self._command = kwargs.get("command", self._default_command)
-        self._cached_providers = {}
-        self._cached_data_search_company = {}
-        self._cached_data_search_company_by_reference = {}
+        self._cached_providers: dict[str, Any] = {}
+        self._cached_data_search_company: dict[str, Any] = {}
+        self._cached_data_search_company_by_reference: dict[str, Any] = {}
 
     def _clear_cached_command(self, command: str) -> None:
         setattr(self, f"_cached_data_{command}", {})
@@ -97,6 +103,8 @@ class BaseServiceProviderManager(VirtualManager):
         if not self.query and not self.code:
             return self.queryset_class(model=self.model, data=[])
         command = self._command
+        if not isinstance(command, str):
+            return self.queryset_class(model=self.model, data=[])
         kwargs = {
             "first": self.first,
             "attribute_search": self.attribute_search,

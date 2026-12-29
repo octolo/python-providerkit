@@ -16,3 +16,7 @@ class ConfigCountTests(TestCase):
 
     def test_admin_lists_config_count(self):
         self.assertIn("config_count", BaseProviderAdmin.list_display)
+        self.assertIn("provider_origin_display", BaseProviderAdmin.list_display)
+        self.assertIn(
+            "OriginFilter", [item.__name__ for item in BaseProviderAdmin.list_filter]
+        )

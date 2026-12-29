@@ -6,7 +6,7 @@ class BaseServiceAdminFilter(admin.SimpleListFilter):
     """Filter for base service model."""
 
     title = _("Base service")
-    parameter_name = None
+    parameter_name: str | None = None
     field: str | None = None
 
     def lookups(self, request, model_admin):  # noqa: ARG002

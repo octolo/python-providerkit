@@ -11,7 +11,7 @@ from django_providerkit.managers import ProviderServiceManager
 
 from .define import build_model_field
 
-services = list(ProviderListBase.services_cfg.keys())
+services = list(getattr(ProviderListBase, "services_cfg", {}).keys())
 
 
 class ProviderServiceModelBase(VirtualModel):

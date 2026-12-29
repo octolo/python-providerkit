@@ -7,7 +7,7 @@ from django_providerkit.managers import BaseProviderManager
 
 from .define import define_provider_fields, define_service_fields
 
-services = list(ProviderListBase.services_cfg.keys())
+services = list(getattr(ProviderListBase, "services_cfg", {}).keys())
 
 
 @define_provider_fields(primary_key="name")

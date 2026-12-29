@@ -61,16 +61,21 @@ def call_with_rate_limit(
         try:
             response = call()
         except RateLimitError as exc:
-            if attempt == attempts - 1 or not _can_wait(exc.retry_after, max_wait):
+            retry_after = exc.retry_after
+            if (
+                attempt == attempts - 1
+                or retry_after is None
+                or not _can_wait(retry_after, max_wait)
+            ):
                 raise
-            time.sleep(exc.retry_after)
+            time.sleep(retry_after)
             continue
         if not is_limited(response):
             return response
         wait = retry_after_seconds(response)
         if wait is None:
             wait = default_wait
-        if attempt == attempts - 1 or not _can_wait(wait, max_wait):
+        if attempt == attempts - 1 or wait is None or not _can_wait(wait, max_wait):
             raise _rate_limit_error(wait)
         time.sleep(wait)
     raise _rate_limit_error(None)

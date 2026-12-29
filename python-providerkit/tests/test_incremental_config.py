@@ -109,6 +109,21 @@ def test_all_returns_one_result_per_config_slot(
     assert results[1]["result"] == "user2@https://shared.example"
 
 
+def test_execute_providers_keeps_later_slots_when_first_is_false(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("DEMO_DEMO_USERNAME", "user2")
+    monkeypatch.setenv("DEMO_DEMO_PASSWORD", "pass2")
+    monkeypatch.setenv("DEMO_DEMO_URL_BASE", "https://shared.example")
+    monkeypatch.setenv("DEMO_DEMO_USERNAME_2", "user2")
+    monkeypatch.setenv("DEMO_DEMO_PASSWORD_2", "pass2")
+
+    executed, last = _DemoList().execute_providers("login", first=False)
+    assert last == "demo"
+    assert [item["config_index"] for item in executed] == [1, 2]
+    assert all("error" not in item for item in executed)
+
+
 def test_execute_providers_first_stops_on_the_first_successful_slot(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -26,6 +26,33 @@ class DjangoProviderkitConfig(AppConfig):
     verbose_name = "Django ProviderKit"
 
     def ready(self) -> None:
+        from django.db.models.signals import post_migrate
         from providerkit.kit.config import ConfigMixin
 
+        from django_providerkit.api import attach_api_admin_menu, extend_provider_model
+
         ConfigMixin.register_config_resolver(_django_settings_resolver)
+        extend_provider_model()
+        attach_api_admin_menu()
+        post_migrate.connect(
+            _create_provider_permissions,
+            sender=self,
+            dispatch_uid="django_providerkit_permissions",
+        )
+
+
+def _create_provider_permissions(using: str, **kwargs: Any) -> None:
+    """Create permissions for the virtual provider models.
+
+    Migrate builds permissions from the migration state. Those models are
+    unmanaged and are not in that state, so they are created from the live app.
+    """
+    from django.apps import apps
+    from django.contrib.auth.management import create_permissions
+
+    create_permissions(
+        apps.get_app_config("django_providerkit"),
+        verbosity=0,
+        using=using,
+        apps=apps,
+    )

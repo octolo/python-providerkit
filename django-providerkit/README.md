@@ -17,7 +17,8 @@ pip install django-providerkit
 ```python
 INSTALLED_APPS = [
     ...
-    'django_providerkit',
+    "django_boosted",
+    "django_providerkit",
 ]
 ```
 
@@ -27,13 +28,36 @@ INSTALLED_APPS = [
 - **Virtual models**: Represent providers without database tables using VirtualQuerySet
 - **ProviderKit integration**: Use ProviderKit's provider discovery and management
 - **Field mapping**: Automatic mapping of ProviderKit fields to Django model fields
+- **Configured APIs**: a web API described in the admin appears in **Providers**. A local provider opens read-only. **Add**, or a configured API, opens the editable form.
+- **Local providers**: `PROVIDERKIT_PROVIDERS` adds the project's own providers to that same catalog
 
 ## Development
 
 ```bash
 pip install -e ".[test]"
 python -m pytest
+python manage.py migrate
+python manage.py runserver
 ```
+
+The test project has a demo app with countries and languages. It is a separate Django app, installed next to `django_providerkit`, and it has its own admin section. Local providers (`france_alphabet`, `local_countries`, …) sit in **Providers** next to the builtin loaders. **Install demo** creates the sample rows.
+
+**Install demo** also records configured APIs that return the same countries and alphabets as the local providers. Those APIs declare `list_countries` or `get_alphabet`, so the demo calls the same method on a local provider and on a configured API. Each configured demo API also inherits the same base class as the local provider, including its normalization. Demo countries has two accounts: the second is `demo-countries_2`. **Search** lists those records once a query is given, and can keep the provider filter on a local provider or on a configured API. **Create** writes the chosen country. **Fill** writes every country from the chosen provider.
+
+**Install sample APIs** records public sources. An API can be attached to several models. A model field then offers the APIs attached to that model.
+
+## Configuring an API
+
+The admin describes the address, the accounts, the parameters, the pages, the format, the fields and the license. An API can have several accounts. Each account keeps its own encrypted key. **Try** shows the first answer. **Export** gives the description as JSON, without any key. `python manage.py load_api_source source.json` records it again.
+
+```python
+from django_providerkit.sources import ApiSource
+
+source = ApiSource.objects.get(code="my-source")
+provider = source.get_provider()
+```
+
+`PROVIDERKIT_API_FIELDS`, `PROVIDERKIT_API_SERVICES`, `PROVIDERKIT_API_HOOKS` and `PROVIDERKIT_API_BASES` are chosen by the project. The admin offers those names. A hook or a base class is a registered Python path, not code typed in the admin.
 
 ## License
 
