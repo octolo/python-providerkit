@@ -5,10 +5,12 @@ from __future__ import annotations
 from datetime import date
 
 import pytest
+import providerkit.api
+import providerkit_api
 import requests
 
 from providerkit import LocalCopy, ProviderBase, call_with_fallback
-from providerkit.api import ApiError, ApiProvider, UnreachableApi
+from providerkit.api import ApiError, ApiProvider, UnreachableApi, provider_class
 
 DAY = date(2026, 12, 1)
 
@@ -106,6 +108,19 @@ def test_a_configured_api_only_hides_what_may_not_last(
     else:  # A wrong key or address.
         with pytest.raises(ApiError, match=str(status)):
             provider.call_service_with_fallback("sample")
+
+
+def test_an_api_with_a_custom_base_uses_the_copy_of_the_base(api) -> None:
+    api.answers["/data"] = lambda request: (503, {}, "")
+    provider = provider_class(_RatesProvider)(config={"url": f"{api.url}/data"})
+    provider.trusted_hosts = frozenset({"127.0.0.1"})
+    outcome = provider.call_service_with_fallback("sample")
+    assert (outcome.value, outcome.copied_on) == ({"EUR": 1}, DAY)
+    assert isinstance(outcome.error, UnreachableApi)
+
+
+def test_the_former_import_path_has_the_same_names() -> None:
+    assert set(providerkit_api.__all__) == set(providerkit.api.__all__) - {"client"}
 
 
 def test_two_functions_are_enough() -> None:
