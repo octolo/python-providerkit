@@ -56,7 +56,7 @@ class ApiProvider(ProviderBase):
     name = "api"
     display_name = "Web API"
     description = "A web API described with data"
-    #: Not ``ApiError``: a copy must not hide a wrong key, address or description.
+    #: Not ``ApiError``: a fallback must not hide a wrong key, address or description.
     unreachable_errors = (UnreachableApi,)
     provider_key = "key"
     config_keys = [item.name for item in fields(Description)]
