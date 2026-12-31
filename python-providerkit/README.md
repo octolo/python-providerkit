@@ -194,6 +194,7 @@ ProviderKit uses a mixin-based architecture:
 - Mixins are organized in dedicated files for clear separation of concerns
 - Providers can be discovered, queried, and used programmatically
 - The system validates dependencies and configuration before allowing provider usage
+- Every key of `config_keys` is required, except those that `config_optional` lists too
 
 ### Project Structure
 

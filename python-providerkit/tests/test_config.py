@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from providerkit import load_providers_from_json
+from providerkit import ProviderBase, load_providers_from_json
 
 ALPHABET_JSON = Path("tests/alphabet.json")
 
@@ -182,3 +182,21 @@ def test_provider_names_and_display_names() -> None:
         assert provider.name == name, (
             f"Provider name mismatch: expected {name}, got {provider.name}"
         )
+
+
+def test_an_optional_key_does_not_have_to_be_there():
+    class Mirrored(ProviderBase):
+        name = display_name = "mirrored"
+        config_keys = ["token", "mirror"]
+        config_optional = ["mirror"]
+
+    provider = Mirrored()
+    assert provider.get_missing_config_keys() == ["token"]
+    assert not provider.is_config_ready()
+
+    provider.configure({"token": "abc"})
+    assert provider.is_config_ready()
+    assert provider.get_missing_config_keys() == []
+    assert provider.get_missing_config_keys({"mirror": "x", "token": "y"}) == []
+    # What is there can still be told apart.
+    assert provider.check_config_keys() == {"token": True, "mirror": False}

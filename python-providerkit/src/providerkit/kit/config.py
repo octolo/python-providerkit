@@ -47,6 +47,8 @@ class ConfigMixin:
     """Mixin for managing provider configuration."""
 
     config_keys: list[str] = []
+    #: Those of ``config_keys`` that the provider works without, such as the address of a mirror.
+    config_optional: list[str] = []
     config_prefix: str = ""
     config_authorized: list[str] = [
         "check_config_keys",
@@ -306,12 +308,23 @@ class ConfigMixin:
         return self._config
 
     def _current_slot_ready(self, config: dict[str, Any] | None = None) -> bool:
-        return all(self.check_config_keys(config).values())
+        return not self._missing_in_current_slot(config)
+
+    def _missing_in_current_slot(
+        self, config: dict[str, Any] | None = None
+    ) -> list[str]:
+        optional = self.config_optional
+        status = self.check_config_keys(config)
+        return [
+            key
+            for key, present in status.items()
+            if not present and key not in optional
+        ]
 
     def check_config_keys(
         self, config: dict[str, Any] | None = None
     ) -> dict[str, bool]:
-        """Check if all required configuration keys are present."""
+        """Say for each configuration key, required or not, whether it is present."""
         config_defaults = getattr(self, "config_defaults", {})
 
         if config is not None:
@@ -371,11 +384,10 @@ class ConfigMixin:
     def get_missing_config_keys(
         self, config: dict[str, Any] | None = None
     ) -> list[str]:
-        """Get list of missing configuration keys."""
+        """Get the required configuration keys that are missing."""
         if config is None and self.is_config_ready():
             return []
-        status = self.check_config_keys(config)
-        return [key for key, present in status.items() if not present]
+        return self._missing_in_current_slot(config)
 
     @property
     def missing_config_keys(self) -> list[str]:
