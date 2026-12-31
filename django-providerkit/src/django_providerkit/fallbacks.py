@@ -90,7 +90,8 @@ def deposit_file(provider: Any, name: str, file: Any, origin: str, day: Any) -> 
         former = row.file.name
         row.file, row.origin, row.day = file, origin, day
         row.save()
-        if former:
+        # A storage can choose the name itself, for example from the content.
+        if former and former != row.file.name:
             storage = row.file.storage
             # The former file stays if the new one could not be recorded.
             transaction.on_commit(lambda: storage.delete(former))

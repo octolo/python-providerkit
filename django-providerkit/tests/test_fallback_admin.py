@@ -113,10 +113,17 @@ def test_a_new_file_replaces_the_former_one(
     assert len(stored(media)) == 1
 
 
-def test_a_storage_that_overwrites_keeps_the_new_file(
+class OneNameStorage(FileSystemStorage):
+    """Always the same name, as a storage that takes it from the content can do."""
+
+    def _save(self, _name, content):
+        return super()._save("same.json", content)
+
+
+def test_a_storage_that_keeps_the_same_name_keeps_the_new_file(
     admin_client, monkeypatch, django_capture_on_commit_callbacks
 ) -> None:
-    storage = FileSystemStorage(allow_overwrite=True)
+    storage = OneNameStorage(allow_overwrite=True)
     monkeypatch.setattr(FallbackFile._meta.get_field("file"), "storage", storage)
     with django_capture_on_commit_callbacks(execute=True):
         deposit(admin_client)
