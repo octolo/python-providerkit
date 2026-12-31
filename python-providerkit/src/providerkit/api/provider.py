@@ -56,6 +56,8 @@ class ApiProvider(ProviderBase):
     name = "api"
     display_name = "Web API"
     description = "A web API described with data"
+    #: The client turns the failures of the network into this one.
+    unreachable_errors = (ApiError,)
     provider_key = "key"
     config_keys = [item.name for item in fields(Description)]
     config_defaults = {

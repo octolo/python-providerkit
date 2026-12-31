@@ -119,6 +119,45 @@ ProviderKit uses a mixin-based architecture. All mixins are automatically includ
 - **`ServiceMixin`**: Business logic implementation and service methods
 - **`UrlsMixin`**: URL routing and endpoint management (if applicable)
 
+### Falling back to a local copy
+
+A provider can say where the copies of its answers are. `call_service_with_fallback()` asks the source first, and only uses the copy if the source cannot be reached:
+
+```python
+import json
+from datetime import date
+from pathlib import Path
+
+import requests
+
+from providerkit import LocalCopy, ProviderBase
+
+class RatesProvider(ProviderBase):
+    name = "rates"
+    _default_services_cfg = {"rates": {"label": "Rates", "fields": {}}}
+
+    def rates(self):
+        response = requests.get("https://example.org/rates.json", timeout=10)
+        response.raise_for_status()
+        return response.json()
+
+    def find_copy(self, service_name, *args, **kwargs):
+        return LocalCopy(json.loads(Path("rates.json").read_text()), date(2026, 12, 1))
+
+outcome = RatesProvider().call_service_with_fallback("rates")
+outcome.value      # the rates
+outcome.is_copy    # True if the source could not be reached
+outcome.copied_on  # the day of the copy
+outcome.error      # why the source could not be reached
+```
+
+- `call_service()` does not change: it never uses a copy.
+- Without a copy, the error of the source is raised.
+- `unreachable_errors` lists the errors that lead to the copy: `OSError` by default, which includes those of `requests`. Any other error is raised, so that a copy never hides a mistake.
+- ProviderKit does not store the copies: where they are, how old they can be and whether their license allows them is up to the provider.
+
+Outside a provider, `call_with_fallback(ask, find_copy, errors)` does the same with two functions.
+
 ## Architecture
 
 ProviderKit uses a mixin-based architecture:
