@@ -20,6 +20,13 @@ def _django_settings_resolver(provider_name: str, key: str) -> Any:
     return config.get(provider_name, {}).get(key)
 
 
+def _deposited_file(provider: Any, name: str) -> Any:
+    """Find the file deposited in the admin for a means of fallback."""
+    from django_providerkit.fallbacks import deposited_file
+
+    return deposited_file(provider, name)
+
+
 class DjangoProviderkitConfig(AppConfig):
     name = "django_providerkit"
     default_auto_field = "django.db.models.BigAutoField"
@@ -28,10 +35,12 @@ class DjangoProviderkitConfig(AppConfig):
     def ready(self) -> None:
         from django.db.models.signals import post_migrate
         from providerkit.kit.config import ConfigMixin
+        from providerkit.kit.fallback import FallbackMixin
 
         from django_providerkit.api import attach_api_admin_menu, extend_provider_model
 
         ConfigMixin.register_config_resolver(_django_settings_resolver)
+        FallbackMixin.register_fallback_file_finder(_deposited_file)
         extend_provider_model()
         attach_api_admin_menu()
         post_migrate.connect(

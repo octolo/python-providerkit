@@ -59,6 +59,14 @@ provider = source.get_provider()
 
 `PROVIDERKIT_API_FIELDS`, `PROVIDERKIT_API_SERVICES`, `PROVIDERKIT_API_HOOKS` and `PROVIDERKIT_API_BASES` are chosen by the project. The admin offers those names. A hook or a base class is a registered Python path, not code typed in the admin.
 
+## Files that replace a source
+
+A provider can declare what replaces its source when it cannot be reached (see `fallback_means` in ProviderKit). It then has a **Fallback** button in the admin. The screen shows each means with its origin and its day. It also deposits or replaces the files that the provider accepts, and the provider checks each file first. Its `find_fallback()` gets the file with `self.fallback_file("export")`.
+
+- `python manage.py migrate` creates the table of these files.
+- Seeing the screen needs the `view_fallbackfile` or `change_fallbackfile` permission. Depositing a file needs `change_fallbackfile`.
+- The files go to the default storage of the project. If the media files are public and these must not be, declare a private storage named `providerkit_fallbacks` in `STORAGES`.
+
 ## License
 
 MIT

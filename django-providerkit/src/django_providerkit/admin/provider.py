@@ -15,6 +15,8 @@ from providerkit.kit.service import FIELDS_SERVICE_BASE
 
 from django_providerkit.models.service import ProviderServiceModel
 
+from .fallback import FallbackAdminMixin
+
 FIELDS_PROVIDERKIT = {
     **FIELDS_PROVIDER_BASE,
     **FIELDS_CONFIG_BASE,
@@ -90,7 +92,7 @@ class OriginFilter(admin.SimpleListFilter):
         return queryset.exclude(name__in=codes)
 
 
-class BaseProviderAdmin(AdminBoostModel):
+class BaseProviderAdmin(FallbackAdminMixin, AdminBoostModel):
     """Admin for provider model."""
 
     list_display = [

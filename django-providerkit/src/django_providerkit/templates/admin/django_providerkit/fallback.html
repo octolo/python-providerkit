@@ -1,0 +1,35 @@
+{% extends "admin_boost/change_form.html" %}
+{% load i18n %}
+
+{% block form_top %}
+<div class="module" style="overflow-x: auto; margin-bottom: 1.5rem">
+<table style="width: 100%">
+  <thead>
+    <tr>
+      <th scope="col">{% translate "Means" %}</th>
+      <th scope="col">{% translate "Origin" %}</th>
+      <th scope="col">{% translate "Day of the data" %}</th>
+      <th scope="col">{% translate "Deposited" %}</th>
+      <th scope="col">{% translate "File" %}</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in means %}
+    <tr>
+      <th scope="row">{{ row.means.label }}{% if row.means.description %}<div class="help" style="font-weight: normal">{{ row.means.description }}</div>{% endif %}</th>
+      {% if row.error %}
+      <td colspan="2">{% blocktranslate with error=row.error %}Cannot be read: {{ error }}{% endblocktranslate %}</td>
+      {% elif row.held %}
+      <td>{{ row.held.origin|default:"-" }}</td>
+      <td>{{ row.held.day|default:"-" }}</td>
+      {% else %}
+      <td colspan="2">{% translate "Nothing yet" %}</td>
+      {% endif %}
+      <td>{% if row.deposited %}{{ row.deposited.updated_at }}{% else %}-{% endif %}</td>
+      <td>{% if row.deposited %}<a href="?download={{ row.means.name|urlencode }}">{% translate "Download" %}</a>{% else %}-{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
