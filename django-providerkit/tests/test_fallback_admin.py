@@ -5,6 +5,7 @@ from datetime import date
 
 import pytest
 from django.contrib.auth.models import Permission, User
+from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from providerkit import FallbackMeans
@@ -106,6 +107,17 @@ def test_a_new_file_replaces_the_former_one(
     assert FallbackFile.objects.get().origin == "An empty list"
     assert provider().find_fallback("list_countries").value == []
     assert len(stored(media)) == 1
+
+
+def test_a_storage_that_overwrites_keeps_the_new_file(
+    admin_client, monkeypatch, django_capture_on_commit_callbacks
+) -> None:
+    storage = FileSystemStorage(allow_overwrite=True)
+    monkeypatch.setattr(FallbackFile._meta.get_field("file"), "storage", storage)
+    with django_capture_on_commit_callbacks(execute=True):
+        deposit(admin_client)
+        deposit(admin_client, [])
+    assert provider().find_fallback("list_countries").value == []
 
 
 @pytest.mark.parametrize(

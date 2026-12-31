@@ -87,7 +87,8 @@ def deposit_file(provider: Any, name: str, file: Any, origin: str, day: Any) -> 
         row = row or FallbackFile(provider=provider.name, means=name)
         row.file, row.origin, row.day = file, origin, day
         row.save()
-        if former:
+        # Some storages write the new file under the same name.
+        if former and former != row.file.name:
             storage = row.file.storage
             # The former file stays if the new one could not be recorded.
             transaction.on_commit(lambda: storage.delete(former))
