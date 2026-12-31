@@ -7,6 +7,7 @@ from typing import Any
 
 from .config import ConfigMixin
 from .cost import CostMixin
+from .fallback import FallbackMixin
 from .package import PackageMixin
 from .response import ResponseMixin
 from .service import ServiceMixin
@@ -114,7 +115,13 @@ FIELDS_PROVIDER_BASE = {
 
 
 class ProviderBase(
-    PackageMixin, UrlsMixin, ConfigMixin, ServiceMixin, CostMixin, ResponseMixin
+    PackageMixin,
+    UrlsMixin,
+    ConfigMixin,
+    ServiceMixin,
+    FallbackMixin,
+    CostMixin,
+    ResponseMixin,
 ):
     """Base class for providers with basic identification information."""
 

@@ -119,6 +119,49 @@ ProviderKit uses a mixin-based architecture. All mixins are automatically includ
 - **`ServiceMixin`**: Business logic implementation and service methods
 - **`UrlsMixin`**: URL routing and endpoint management (if applicable)
 
+### Doing without the source for a while
+
+A provider can have something to replace its source: a file, a mirror, a database. It says so in `find_fallback()`, and does it its own way. `call_service_with_fallback()` asks the source first, and only calls `find_fallback()` if the source cannot be reached:
+
+```python
+import json
+from datetime import date
+from pathlib import Path
+
+import requests
+
+from providerkit import Fallback, ProviderBase
+
+class RatesProvider(ProviderBase):
+    name = "rates"
+    _default_services_cfg = {"rates": {"label": "Rates", "fields": {}}}
+
+    def rates(self):
+        response = requests.get("https://example.org/rates.json", timeout=10)
+        response.raise_for_status()
+        return response.json()
+
+    def find_fallback(self, service_name, *args, **kwargs):
+        # A file here. Try several means in turn if there are more, and return None without any.
+        path = Path("rates.json")
+        if path.exists():
+            return Fallback(json.loads(path.read_text()), origin=path.name, day=date(2026, 12, 1))
+        return None
+
+outcome = RatesProvider().call_service_with_fallback("rates")
+outcome.value        # the rates
+outcome.is_fallback  # True if the source could not be reached
+outcome.fallback     # then, its origin and its day
+outcome.error        # and why the source could not be reached
+```
+
+- `call_service()` does not change: it never uses a fallback.
+- Without a fallback, the error of the source is raised.
+- `unreachable_errors` lists the errors that lead to the fallback: `OSError` by default, which includes those of `requests`, even an `HTTPError` such as a 404. List fewer to be stricter. A web API described with data only uses `UnreachableApi`: no answer, a server error or too many requests, but not a wrong key or address. Any other error is raised.
+- ProviderKit does not read or store anything itself: that is up to the provider.
+
+Outside a provider, `call_with_fallback(ask, find_fallback, errors)` does the same with two functions.
+
 ## Architecture
 
 ProviderKit uses a mixin-based architecture:

@@ -13,7 +13,7 @@ from urllib.parse import urlencode, urljoin, urlsplit
 
 from providerkit import ProviderBase
 
-from .client import ApiError, Client, public_address
+from .client import ApiError, Client, UnreachableApi, public_address
 from .description import Description, DescriptionError, bind_service
 from .records import (
     Problem,
@@ -56,6 +56,8 @@ class ApiProvider(ProviderBase):
     name = "api"
     display_name = "Web API"
     description = "A web API described with data"
+    #: Not ``ApiError``: a fallback must not hide a wrong key, address or description.
+    unreachable_errors = (UnreachableApi,)
     provider_key = "key"
     config_keys = [item.name for item in fields(Description)]
     config_defaults = {

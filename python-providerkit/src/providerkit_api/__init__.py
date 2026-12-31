@@ -12,6 +12,7 @@ from providerkit.api import (
     Record,
     Service,
     Trial,
+    UnreachableApi,
     provider_class,
 )
 
@@ -27,5 +28,6 @@ __all__ = [
     "Record",
     "Service",
     "Trial",
+    "UnreachableApi",
     "provider_class",
 ]
