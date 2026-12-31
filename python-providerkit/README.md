@@ -153,7 +153,7 @@ outcome.error      # why the source could not be reached
 
 - `call_service()` does not change: it never uses a copy.
 - Without a copy, the error of the source is raised.
-- `unreachable_errors` lists the errors that lead to the copy: `OSError` by default, which includes those of `requests`. Any other error is raised, so that a copy never hides a mistake.
+- `unreachable_errors` lists the errors that lead to the copy: `OSError` by default, which includes those of `requests`, even an `HTTPError` such as a 404. List fewer to be stricter. A web API described with data only uses `UnreachableApi`: no answer, a server error or too many requests, but not a wrong key or address. Any other error is raised.
 - ProviderKit does not store the copies: where they are, how old they can be and whether their license allows them is up to the provider.
 
 Outside a provider, `call_with_fallback(ask, find_copy, errors)` does the same with two functions.

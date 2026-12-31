@@ -55,6 +55,10 @@ class ApiError(Exception):
     """The API did not give a usable answer. The message never holds the key."""
 
 
+class UnreachableApi(ApiError):
+    """The API did not answer in time, is down, or asks to come back later."""
+
+
 class ForbiddenAddress(ApiError):
     """The address is not one of the public internet."""
 
@@ -198,12 +202,12 @@ class Client:
                     limited=lambda answer: False,  # _refuse() has said so already.
                 )
             except RateLimitError as error:
-                raise ApiError(
+                raise UnreachableApi(
                     f"{public_address(url)}: too many requests. {error}"
                 ) from None
             except _Unavailable as error:
                 if attempt == self.attempts:
-                    raise ApiError(f"{public_address(url)}: {error}") from None
+                    raise UnreachableApi(f"{public_address(url)}: {error}") from None
                 time.sleep(2**attempt)
         raise AssertionError("unreachable")
 
@@ -289,7 +293,7 @@ class Client:
                             f"{public_address(url)}: larger than {self.max_bytes} bytes."
                         )
                     if time.monotonic() > deadline:
-                        raise ApiError(
+                        raise UnreachableApi(
                             f"{public_address(url)}: longer than {self.max_duration} s."
                         )
                 return Answer(response.status_code, bytes(content), url), None

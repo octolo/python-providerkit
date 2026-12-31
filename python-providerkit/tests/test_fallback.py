@@ -8,7 +8,7 @@ import pytest
 import requests
 
 from providerkit import LocalCopy, ProviderBase, call_with_fallback
-from providerkit.api import ApiProvider
+from providerkit.api import ApiError, ApiProvider, UnreachableApi
 
 DAY = date(2026, 12, 1)
 
@@ -90,15 +90,22 @@ def test_call_service_never_uses_a_copy() -> None:
         provider.call_service("rates")
 
 
-def test_a_configured_api_can_have_copies_too() -> None:
-    class Provider(ApiProvider):
-        def find_copy(self, service_name, *args, **kwargs):
-            return LocalCopy([], DAY)
-
-    error = Provider.unreachable_errors[0]("closed")
-    provider = Provider(config={"url": "https://example.org/rates"})
-    provider.call_service = lambda *args, **kwargs: _fail(error)
-    assert provider.call_service_with_fallback("records").error is error
+@pytest.mark.parametrize("status", [503, 429, 401, 404])
+def test_a_configured_api_only_hides_what_may_not_last(
+    api, monkeypatch, status
+) -> None:
+    api.answers["/data"] = lambda request: (status, {}, "")
+    monkeypatch.setattr(
+        ApiProvider, "find_copy", lambda *args, **kwargs: LocalCopy([], DAY)
+    )
+    provider = api.provider(fields={"id": {"path": "id"}})
+    if status in (503, 429):
+        outcome = provider.call_service_with_fallback("sample")
+        assert outcome.is_copy
+        assert isinstance(outcome.error, UnreachableApi)
+    else:  # A wrong key or address.
+        with pytest.raises(ApiError, match=str(status)):
+            provider.call_service_with_fallback("sample")
 
 
 def test_two_functions_are_enough() -> None:
