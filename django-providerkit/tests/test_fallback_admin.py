@@ -180,12 +180,15 @@ def test_the_screen_needs_to_see_the_providers(client) -> None:
     assert client.get(screen()).status_code == 403
 
 
-def test_a_missing_file_is_not_found(admin_client, media) -> None:
+def test_a_missing_file_does_not_block_the_other_means(admin_client, media) -> None:
     assert admin_client.get(screen(), {"download": "export"}).status_code == 404
     deposit(admin_client)
     stored(media)[0].unlink()
     assert admin_client.get(screen(), {"download": "export"}).status_code == 404
-    assert admin_client.get(screen()).status_code == 200
+    page = admin_client.get(screen()).content.decode()
+    assert "missing from the storage" in page
+    assert "?download=" not in page
+    assert provider().find_fallback("list_countries").origin == "The test app"
 
 
 def test_a_configured_api_has_the_button_too(admin_client) -> None:

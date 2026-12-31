@@ -23,10 +23,10 @@
       <td>{{ row.held.origin|default:"-" }}</td>
       <td>{{ row.held.day|default:"-" }}</td>
       {% else %}
-      <td colspan="2">{% translate "Nothing yet" %}</td>
+      <td colspan="2">{% if row.deposited %}{% translate "The file is missing from the storage" %}{% else %}{% translate "Nothing yet" %}{% endif %}</td>
       {% endif %}
       <td>{% if row.deposited %}{{ row.deposited.updated_at }}{% else %}-{% endif %}</td>
-      <td>{% if row.deposited %}<a href="?download={{ row.means.name|urlencode }}">{% translate "Download" %}</a>{% else %}-{% endif %}</td>
+      <td>{% if row.deposited and row.held %}<a href="?download={{ row.means.name|urlencode }}">{% translate "Download" %}</a>{% else %}-{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>

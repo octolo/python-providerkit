@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from pathlib import PurePath
 from typing import Any
 
@@ -13,6 +14,7 @@ from providerkit import DepositedFile
 
 from .audit import AuditedModel
 
+logger = logging.getLogger(__name__)
 STORAGE = "providerkit_fallbacks"
 
 
@@ -63,6 +65,10 @@ def deposited_file(provider: Any, name: str) -> DepositedFile | None:
     """The file deposited for a provider, in the form that ProviderKit expects."""
     row = FallbackFile.objects.filter(provider=provider.name, means=name).first()
     if row is None:
+        return None
+    if not row.file.storage.exists(row.file.name):
+        # The provider can still try its other means.
+        logger.warning("The fallback file of %s is missing: %s", row, row.file.name)
         return None
     return DepositedFile(
         lambda: row.file.storage.open(row.file.name), row.origin, row.day
