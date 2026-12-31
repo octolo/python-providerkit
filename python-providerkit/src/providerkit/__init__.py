@@ -14,7 +14,15 @@ from .helpers.load import (
 from .kit import ProviderBase
 from .kit.config import ConfigMixin
 from .kit.cost import CostMixin
-from .kit.fallback import Fallback, FallbackMixin, Outcome, call_with_fallback
+from .kit.fallback import (
+    DepositedFile,
+    Fallback,
+    FallbackMeans,
+    FallbackMixin,
+    FileMeans,
+    Outcome,
+    call_with_fallback,
+)
 from .kit.package import PackageMixin
 from .kit.urls import UrlsMixin
 
@@ -53,8 +61,11 @@ __all__ = [
     "ProviderBase",
     "ConfigMixin",
     "CostMixin",
+    "DepositedFile",
     "Fallback",
+    "FallbackMeans",
     "FallbackMixin",
+    "FileMeans",
     "Outcome",
     "PackageMixin",
     "UrlsMixin",

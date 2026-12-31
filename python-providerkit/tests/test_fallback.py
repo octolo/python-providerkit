@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import io
 import json
 from datetime import date
 
@@ -10,7 +11,15 @@ import providerkit.api
 import providerkit_api
 import requests
 
-from providerkit import Fallback, ProviderBase, call_with_fallback
+from providerkit import (
+    DepositedFile,
+    Fallback,
+    FallbackMeans,
+    FallbackMixin,
+    FileMeans,
+    ProviderBase,
+    call_with_fallback,
+)
 from providerkit.api import ApiError, ApiProvider, UnreachableApi, provider_class
 
 DAY = date(2026, 12, 1)
@@ -149,3 +158,39 @@ def test_two_functions_are_enough() -> None:
 
 def _fail(error):
     raise error
+
+
+def test_a_provider_reads_the_file_deposited_for_it(monkeypatch) -> None:
+    class Provider(_RatesProvider):
+        failure = requests.ConnectionError("closed")
+        fallback_means = (
+            FileMeans("export", "Export", extensions=(".json",)),
+            FallbackMeans("mirror", "Mirror"),
+        )
+
+        def find_fallback(self, service_name, *args, **kwargs):
+            file = self.fallback_file("export")
+            with file.open() as opened:
+                return Fallback(json.load(opened), file.origin, file.day)
+
+    monkeypatch.setattr(FallbackMixin, "_fallback_file_finders", [])
+    provider = Provider()
+    export, mirror = provider.fallback_means
+    assert provider.fallback_file("export") is None
+    assert provider.describe_fallback(export) is None
+
+    file = DepositedFile(lambda: io.BytesIO(b'{"EUR": 4}'), "rates.json", DAY)
+    FallbackMixin.register_fallback_file_finder(
+        lambda found, name: file if (found, name) == (provider, "export") else None
+    )
+    outcome = provider.call_service_with_fallback("rates")
+    assert outcome.value == {"EUR": 4}
+    held = provider.describe_fallback(export)
+    assert (held.origin, held.day) == ("rates.json", DAY)
+    assert provider.describe_fallback(mirror) is None
+
+
+def test_a_file_means_says_what_it_accepts() -> None:
+    assert FileMeans("export", "Export", extensions=(".CSV",)).accepts("a.csv")
+    assert not FileMeans("export", "Export", extensions=(".csv",)).accepts("a.json")
+    assert FileMeans("export", "Export").accepts("a.json")

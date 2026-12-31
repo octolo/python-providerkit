@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, BinaryIO, ClassVar
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -36,6 +36,38 @@ class Outcome:
         return self.fallback is not None
 
 
+@dataclass(frozen=True)
+class FallbackMeans:
+    """A means that a provider has to replace its source, such as a mirror."""
+
+    name: str
+    label: str
+    description: str = ""
+
+
+@dataclass(frozen=True)
+class FileMeans(FallbackMeans):
+    """A file that someone can give to the provider."""
+
+    #: The accepted extensions, such as ``(".csv", ".zip")``. Any file if empty.
+    extensions: tuple[str, ...] = ()
+
+    def accepts(self, filename: str) -> bool:
+        return not self.extensions or filename.lower().endswith(
+            tuple(extension.lower() for extension in self.extensions)
+        )
+
+
+@dataclass(frozen=True)
+class DepositedFile:
+    """A file given to a provider, wherever it is stored."""
+
+    #: Opens the file to read its bytes.
+    open: Callable[[], BinaryIO]
+    origin: str = ""
+    day: date | None = None
+
+
 def call_with_fallback(
     ask: Callable[[], Any],
     find_fallback: Callable[[], Fallback | None],
@@ -61,6 +93,48 @@ class FallbackMixin:
 
     #: The errors that mean that the source cannot be reached.
     unreachable_errors: tuple[type[Exception], ...] = (OSError,)
+    #: The means that ``find_fallback()`` can use, for those who look after the provider.
+    fallback_means: tuple[FallbackMeans, ...] = ()
+    _fallback_file_finders: ClassVar[
+        list[Callable[[Any, str], DepositedFile | None]]
+    ] = []
+
+    @classmethod
+    def register_fallback_file_finder(
+        cls, finder: Callable[[Any, str], DepositedFile | None]
+    ) -> None:
+        """Register where the deposited files are, such as Django storage.
+
+        The finder receives the provider and the name of the means. It returns the file, or
+        None if it has none.
+        """
+        if finder not in cls._fallback_file_finders:
+            cls._fallback_file_finders.append(finder)
+
+    def fallback_file(self, name: str) -> DepositedFile | None:
+        """The file deposited for the means ``name``, to be read by ``find_fallback()``."""
+        for finder in self._fallback_file_finders:
+            found = finder(self, name)
+            if found is not None:
+                return found
+        return None
+
+    def check_fallback_file(self, name: str, file: BinaryIO) -> None:
+        """Raise ``ValueError`` if ``file`` cannot be used for the means ``name``.
+
+        It is called before the file is deposited. Override this to read it.
+        """
+
+    def describe_fallback(self, means: FallbackMeans) -> Fallback | None:
+        """What ``means`` holds now: its origin and its day. None if it holds nothing.
+
+        The value is not needed. Override this for a means that is not a file.
+        """
+        if isinstance(means, FileMeans):
+            file = self.fallback_file(means.name)
+            if file is not None:
+                return Fallback(None, file.origin, file.day)
+        return None
 
     def find_fallback(
         self, _service_name: str, *_args: Any, **_kwargs: Any

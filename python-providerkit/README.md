@@ -160,6 +160,30 @@ outcome.error        # and why the source could not be reached
 - `unreachable_errors` lists the errors that lead to the fallback: `OSError` by default, which includes those of `requests`, even an `HTTPError` such as a 404. List fewer to be stricter. A web API described with data only uses `UnreachableApi`: no answer, a server error or too many requests, but not a wrong key or address. Any other error is raised.
 - ProviderKit does not read or store anything itself: that is up to the provider.
 
+A provider can also list its means in `fallback_means`, so that an interface can show them. A `FileMeans` is a file that someone gives to the provider, which reads it with `fallback_file()`:
+
+```python
+import json
+
+from providerkit import Fallback, FileMeans, ProviderBase
+
+class RatesProvider(ProviderBase):
+    name = "rates"
+    fallback_means = (FileMeans("export", "Rates export", extensions=(".json",)),)
+
+    def check_fallback_file(self, name, file):
+        json.load(file)  # A ValueError refuses the file.
+
+    def find_fallback(self, service_name, *args, **kwargs):
+        deposited = self.fallback_file("export")
+        if deposited is None:
+            return None
+        with deposited.open() as file:
+            return Fallback(json.load(file), deposited.origin, deposited.day)
+```
+
+`register_fallback_file_finder()` says where the files are. django-providerkit does it, with a screen to deposit them. For any other means, declare a `FallbackMeans` and say what it holds in `describe_fallback()`.
+
 Outside a provider, `call_with_fallback(ask, find_fallback, errors)` does the same with two functions.
 
 ## Architecture

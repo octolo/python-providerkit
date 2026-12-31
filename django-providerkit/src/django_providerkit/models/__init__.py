@@ -1,5 +1,6 @@
 from providerkit.providers.base import ProviderListBase
 
+from django_providerkit.fallbacks import FallbackFile
 from django_providerkit.sources import (  # noqa: F401
     ApiAccount,
     ApiField,
@@ -26,6 +27,7 @@ for svc, cfg in getattr(ProviderListBase, "services_cfg", {}).items():
     globals()[str(model.__name__)] = model
 
 __all__ = [
+    "FallbackFile",
     "ProviderkitModel",
     "ProviderServiceModel",
     "ProviderServiceModelBase",

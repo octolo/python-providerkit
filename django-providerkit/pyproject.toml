@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "django-providerkit"
-version = "1.1.8"
+version = "1.1.9"
 description = "Django integration for ProviderKit. Provides Django admin integration and utilities for managing providers in Django applications."
 readme = "README.md"
 authors = [{ name = "Octolo", email = "dev@octolo.tech" }]
@@ -41,7 +41,7 @@ dependencies = [
     "django-boosted>=1.1.0",
     "cryptography>=43",
     "django-virtualqueryset>=1.0.0",
-    "providerkit>=1.1.8",
+    "providerkit>=1.1.9",
 ]
 
 [project.optional-dependencies]
@@ -61,6 +61,9 @@ Issues = "https://github.com/octolo/python-providerkit/issues"
 where = ["src"]
 include = ["django_providerkit*"]
 exclude = ["tests*"]
+
+[tool.setuptools.package-data]
+django_providerkit = ["templates/**/*.html"]
 
 [tool.mypy]
 ignore_missing_imports = true

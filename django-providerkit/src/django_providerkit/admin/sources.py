@@ -4,7 +4,7 @@ from django.contrib import admin, messages
 from django.core.exceptions import ValidationError
 from django.http import JsonResponse
 from django.urls import reverse
-from django_boosted import AdminBoostModel, admin_boost_view
+from django_boosted import AdminBoostModel, admin_boost_link, admin_boost_view
 from providerkit.api import ApiError, DescriptionError, Problem, ReadError
 from virtualqueryset import VirtualQuerySet
 
@@ -21,6 +21,8 @@ from django_providerkit.sources import (
     ApiSource,
 )
 from django_providerkit.secrets import SecretError, decrypt
+
+from .fallback import fallback_url
 
 _TRIAL_ERRORS = (ApiError, DescriptionError, ReadError, SecretError)
 
@@ -450,6 +452,10 @@ class ApiSourceAdmin(DescriptionAdmin):
             self.export_source(obj),
             json_dumps_params={"indent": 2, "ensure_ascii": False},
         )
+
+    @admin_boost_link("Fallback")
+    def fallback_link(self, request, obj):
+        return fallback_url(self, request, obj.code)
 
     @admin_boost_view("adminform", "Add from a description", permission="add")
     def load_view(self, request, form=None):
