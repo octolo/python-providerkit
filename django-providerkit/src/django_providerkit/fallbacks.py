@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from pathlib import PurePath
 from typing import Any
+from uuid import uuid4
 
 from django.core.files.storage import InvalidStorageError, default_storage, storages
 from django.db import models, transaction
@@ -29,9 +30,11 @@ def fallback_storage():
 
 
 def fallback_path(instance: FallbackFile, filename: str) -> str:
+    """Where to store a file. Never the place of another one, of any provider."""
     folders = (
         get_valid_filename(instance.provider),
         get_valid_filename(instance.means),
+        uuid4().hex,
     )
     return "/".join(("providerkit", "fallbacks", *folders, PurePath(filename).name))
 
@@ -78,17 +81,16 @@ def deposited_file(provider: Any, name: str) -> DepositedFile | None:
 def deposit_file(provider: Any, name: str, file: Any, origin: str, day: Any) -> None:
     """Record ``file`` for a provider. It replaces the one that was there."""
     with transaction.atomic():
-        row = (
-            FallbackFile.objects.select_for_update()
-            .filter(provider=provider.name, means=name)
-            .first()
+        # Two people can deposit the first file at the same time.
+        row, _created = FallbackFile.objects.select_for_update().get_or_create(
+            provider=provider.name,
+            means=name,
+            defaults={"origin": origin, "day": day},
         )
-        former = row.file.name if row else ""
-        row = row or FallbackFile(provider=provider.name, means=name)
+        former = row.file.name
         row.file, row.origin, row.day = file, origin, day
         row.save()
-        # Some storages write the new file under the same name.
-        if former and former != row.file.name:
+        if former:
             storage = row.file.storage
             # The former file stays if the new one could not be recorded.
             transaction.on_commit(lambda: storage.delete(former))

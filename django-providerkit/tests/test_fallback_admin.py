@@ -2,19 +2,23 @@
 
 import json
 from datetime import date
+from types import SimpleNamespace
 
 import pytest
 from django.contrib.auth.models import Permission, User
+from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db.models import QuerySet
 from django.urls import reverse
 from providerkit import FallbackMeans
 
-from django_providerkit.fallbacks import FallbackFile
+from django_providerkit.fallbacks import FallbackFile, deposit_file, fallback_path
 from django_providerkit.models import ProviderkitModel
 from tests.demo.providers.base import CountriesProvider
 
 pytestmark = pytest.mark.django_db
+DAY = date(2026, 12, 1)
 SPAIN = [{"code": "ES", "name": "Spain"}]
 NAME = "admin:django_providerkit_providerkitmodel"
 
@@ -118,6 +122,35 @@ def test_a_storage_that_overwrites_keeps_the_new_file(
         deposit(admin_client)
         deposit(admin_client, [])
     assert provider().find_fallback("list_countries").value == []
+
+
+def test_two_providers_never_share_a_file() -> None:
+    paths = {
+        fallback_path(FallbackFile(provider=name, means="export"), "data.json")
+        for name in ("my source", "my_source", "my_source")
+    }
+    assert len(paths) == 3
+
+
+def test_a_file_deposited_at_the_same_time_is_replaced(monkeypatch) -> None:
+    """Someone else records the first file just after this one looked for it."""
+    get = QuerySet.get
+    late = []
+
+    def get_too_early(self, *args, **kwargs):
+        if self.model is FallbackFile and not late:
+            late.append(True)
+            FallbackFile.objects.create(
+                provider="rates", means="export", file="", origin="a", day=DAY
+            )
+            raise FallbackFile.DoesNotExist
+        return get(self, *args, **kwargs)
+
+    monkeypatch.setattr(QuerySet, "get", get_too_early)
+    deposit_file(
+        SimpleNamespace(name="rates"), "export", ContentFile(b"1", "b.json"), "b", DAY
+    )
+    assert FallbackFile.objects.get().origin == "b"
 
 
 @pytest.mark.parametrize(
