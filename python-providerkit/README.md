@@ -184,7 +184,28 @@ class RatesProvider(ProviderBase):
 
 `register_fallback_file_finder()` says where the files are. django-providerkit does it, with a screen to deposit them. For any other means, declare a `FallbackMeans` and say what it holds in `describe_fallback()`.
 
-Outside a provider, `call_with_fallback(ask, find_fallback, errors)` does the same with two functions.
+#### Refusing a wrong answer
+
+A site in maintenance often sends a web page as if it were the file. `check_source_file()` recognizes it, so that it is neither kept nor read:
+
+```python
+import io
+
+def rates(self):
+    url = "https://example.org/rates.json"
+    response = requests.get(url, timeout=10)
+    response.raise_for_status()
+    self.check_source_file(io.BytesIO(response.content), url)
+    return response.json()
+```
+
+- By default, it refuses an empty file, a web page, and a file that is not of the type that its name announces: archives (`.zip`, `.xlsx`…), `.json`, `.geojson`, `.xml`, `.gpkg` and `.parquet`.
+- It raises `InvalidFile`. `call_service_with_fallback()` then uses the fallback, as if the source were down.
+- Set `source_file_type = ".zip"` if the name does not give the type, or `".html"` if the source sends web pages. Override `check_source_file()` for anything else.
+- ProviderKit never calls it itself: providers that do not use it work as before.
+- It only looks at the start of the file, or the end of an archive. A file that it accepts can still be damaged.
+
+Outside a provider, `check_file(file, ".json")` does the same, and `call_with_fallback(ask, find_fallback, errors)` does the same with two functions.
 
 ## Architecture
 

@@ -24,6 +24,7 @@ from .kit.fallback import (
     call_with_fallback,
 )
 from .kit.package import PackageMixin
+from .kit.source_file import InvalidFile, check_file
 from .kit.urls import UrlsMixin
 
 PROVIDERKIT_FIELDS_BACKEND = {
@@ -66,11 +67,13 @@ __all__ = [
     "FallbackMeans",
     "FallbackMixin",
     "FileMeans",
+    "InvalidFile",
     "Outcome",
     "PackageMixin",
     "UrlsMixin",
     "autodiscover_providers",
     "call_with_fallback",
+    "check_file",
     "get_providers",
     "load_providers_from_config",
     "load_providers_from_json",
