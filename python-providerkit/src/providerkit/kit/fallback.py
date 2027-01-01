@@ -3,7 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 from typing import TYPE_CHECKING, Any, BinaryIO, ClassVar
+from urllib.parse import urlsplit
+
+from .source_file import InvalidFile, check_file
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -95,6 +99,9 @@ class FallbackMixin:
     unreachable_errors: tuple[type[Exception], ...] = (OSError,)
     #: The means that ``find_fallback()`` can use, for those who look after the provider.
     fallback_means: tuple[FallbackMeans, ...] = ()
+    #: The extension of what the source sends, such as ``".zip"``, if its name does not say
+    #: it or is wrong. ``".html"`` if web pages are expected.
+    source_file_type: str = ""
     _fallback_file_finders: ClassVar[
         list[Callable[[Any, str], DepositedFile | None]]
     ] = []
@@ -125,6 +132,19 @@ class FallbackMixin:
         It is called before the file is deposited. Override this to read it.
         """
 
+    def check_source_file(self, file: BinaryIO, name: str = "") -> None:
+        """Raise ``InvalidFile`` if ``file`` cannot be what was asked of the source.
+
+        ``name`` is the name or the address of the file, if it has one: its extension says
+        which type to expect, unless ``source_file_type`` does. ProviderKit does not call
+        it: whoever receives the file does, before keeping it. The answer of an API is
+        checked in the same way, with ``io.BytesIO(response.content)``.
+
+        Override this to accept more, or to refuse more after ``super()``.
+        """
+        suffix = PurePosixPath(urlsplit(name).path).suffix
+        check_file(file, self.source_file_type or suffix)
+
     def describe_fallback(self, means: FallbackMeans) -> Fallback | None:
         """What ``means`` holds now: its origin and its day. None if it holds nothing.
 
@@ -152,11 +172,11 @@ class FallbackMixin:
         """Like ``call_service()``, but use ``find_fallback()`` if the source is down.
 
         What replaces the source is not cached as a result of the service: the next call
-        asks the source again.
+        asks the source again. An ``InvalidFile`` always leads to the fallback.
         """
         call_service: Callable[..., Any] = getattr(self, "call_service")  # noqa: B009
         return call_with_fallback(
             lambda: call_service(service_name, *args, **kwargs),
             lambda: self.find_fallback(service_name, *args, **kwargs),
-            self.unreachable_errors,
+            (*self.unreachable_errors, InvalidFile),
         )
