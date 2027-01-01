@@ -1,0 +1,976 @@
+# French translation.
+msgid ""
+msgstr ""
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n == 0 || n == 1) ? 0 : n != 0 && n % 1000000 == 0 ? 1 : 2;\n"
+
+#: admin/fallback.py templates/admin/django_providerkit/fallback.html
+msgid "Means"
+msgstr "Moyen"
+
+#: admin/fallback.py templates/admin/django_providerkit/fallback.html
+msgid "File"
+msgstr "Fichier"
+
+#: admin/fallback.py templates/admin/django_providerkit/fallback.html
+msgid "Day of the data"
+msgstr "Jour des données"
+
+#: admin/fallback.py
+msgid "The day when the source said so."
+msgstr "Le jour où la source les a données."
+
+#: admin/fallback.py admin/provider.py
+#: templates/admin/django_providerkit/fallback.html
+msgid "Origin"
+msgstr "Origine"
+
+#: admin/fallback.py
+msgid "Where the file comes from. Its name if this is empty."
+msgstr "D’où vient le fichier. Son nom si ce champ est vide."
+
+#: admin/fallback.py
+#, python-format
+msgid "Expected: %(extensions)s."
+msgstr "Attendu : %(extensions)s."
+
+#: admin/fallback.py
+#, python-format
+msgid "The provider cannot use this file: %(error)s"
+msgstr "Le fournisseur ne peut pas utiliser ce fichier : %(error)s"
+
+#: admin/fallback.py admin/sources.py
+msgid "Fallback"
+msgstr "Secours"
+
+#: admin/fallback.py
+msgid "The file is deposited."
+msgstr "Le fichier est déposé."
+
+#: admin/fallback.py
+msgid "Deposit"
+msgstr "Déposer"
+
+#: admin/filters.py
+msgid "Base service"
+msgstr "Service de base"
+
+#: admin/filters.py admin/provider.py
+msgid "Yes"
+msgstr "Oui"
+
+#: admin/filters.py admin/provider.py
+msgid "No"
+msgstr "Non"
+
+#: admin/filters.py
+msgid "First"
+msgstr "Premier"
+
+#: admin/filters.py
+msgid "Backend"
+msgstr "Moteur"
+
+#: admin/provider.py
+msgid "Base provider"
+msgstr "Fournisseur de base"
+
+#: admin/provider.py
+msgid "Packages installed"
+msgstr "Paquets installés"
+
+#: admin/provider.py
+msgid "Services implemented"
+msgstr "Services pris en charge"
+
+#: admin/provider.py
+msgid "Config ready"
+msgstr "Configuration prête"
+
+#: admin/provider.py
+msgid "Configured API"
+msgstr "API configurée"
+
+#: admin/provider.py
+msgid "Local"
+msgstr "Local"
+
+#: admin/provider.py
+msgid "N/A or Free"
+msgstr "Non précisé ou gratuit"
+
+#: admin/provider.py models/define.py
+msgid "Config status"
+msgstr "État de la configuration"
+
+#: admin/provider.py models/define.py
+msgid "Package status"
+msgstr "État des paquets"
+
+#: admin/provider.py models/define.py
+msgid "Service status"
+msgstr "État des services"
+
+#: admin/provider.py
+msgid "Config"
+msgstr "Configuration"
+
+#: admin/provider.py
+msgid "Packages"
+msgstr "Paquets"
+
+#: admin/provider.py models/define.py
+msgid "Services"
+msgstr "Services"
+
+#: admin/provider.py sources.py
+msgid "API"
+msgstr "API"
+
+#: admin/provider.py
+msgid "Costs"
+msgstr "Coûts"
+
+#: admin/provider.py admin/sources.py
+msgid "Add from a description"
+msgstr "Ajouter à partir d’une description"
+
+#: admin/provider.py models/define.py models/provider.py models/service.py
+msgid "Name"
+msgstr "Nom"
+
+#: admin/provider.py admin/service.py
+msgid "Fields"
+msgstr "Champs"
+
+#: admin/provider.py models/service.py
+msgid "Provider Services"
+msgstr "Services des fournisseurs"
+
+#: admin/sources.py
+msgid "Key"
+msgstr "Clé"
+
+#: admin/sources.py
+msgid "Forget the key"
+msgstr "Oublier la clé"
+
+#: admin/sources.py
+msgid "A key is recorded. It is never shown: leave this empty to keep it."
+msgstr "Une clé est enregistrée. Elle n’est jamais affichée : laissez ce champ vide pour la garder."
+
+#: admin/sources.py
+msgid "Kept encrypted and never shown again. For a user name and a password, type name:password."
+msgstr "Conservée chiffrée et jamais réaffichée. Pour un nom d’utilisateur et un mot de passe, saisissez nom:motdepasse."
+
+#: admin/sources.py
+msgid "Choose how to send the key."
+msgstr "Choisissez comment envoyer la clé."
+
+#: admin/sources.py
+msgid "What “Export” gives. A source with the same name is replaced and keeps its accounts."
+msgstr "Ce que donne « Exporter ». Une source du même nom est remplacée et garde ses comptes."
+
+#: admin/sources.py
+msgid "Request"
+msgstr "Requête"
+
+#: admin/sources.py
+msgid "Pages"
+msgstr "Pages"
+
+#: admin/sources.py
+msgid "Problem"
+msgstr "Problème"
+
+#: admin/sources.py
+msgid "Try"
+msgstr "Essayer"
+
+#: admin/sources.py
+#, python-format
+msgid "The first answer holds %(found)s record. The rules skip %(skipped)s of them. Nothing was recorded."
+msgid_plural "The first answer holds %(found)s records. The rules skip %(skipped)s of them. Nothing was recorded."
+msgstr[0] "La première réponse contient %(found)s élément. Les règles en ignorent %(skipped)s. Rien n’a été enregistré."
+msgstr[1] "La première réponse contient %(found)s éléments. Les règles en ignorent %(skipped)s. Rien n’a été enregistré."
+msgstr[2] "La première réponse contient %(found)s éléments. Les règles en ignorent %(skipped)s. Rien n’a été enregistré."
+
+#: admin/sources.py
+#, python-format
+msgid "The first answer, one page only, holds %(found)s record. The rules skip %(skipped)s of them. Nothing was recorded."
+msgid_plural "The first answer, one page only, holds %(found)s records. The rules skip %(skipped)s of them. Nothing was recorded."
+msgstr[0] "La première réponse, une seule page, contient %(found)s élément. Les règles en ignorent %(skipped)s. Rien n’a été enregistré."
+msgstr[1] "La première réponse, une seule page, contient %(found)s éléments. Les règles en ignorent %(skipped)s. Rien n’a été enregistré."
+msgstr[2] "La première réponse, une seule page, contient %(found)s éléments. Les règles en ignorent %(skipped)s. Rien n’a été enregistré."
+
+#: admin/sources.py
+msgid "Path"
+msgstr "Chemin"
+
+#: admin/sources.py
+msgid "Value"
+msgstr "Valeur"
+
+#: admin/sources.py
+msgid "Paths"
+msgstr "Chemins"
+
+#: admin/sources.py
+msgid "Paths of the first record"
+msgstr "Chemins du premier élément"
+
+#: admin/sources.py
+msgid "Export"
+msgstr "Exporter"
+
+#: admin/sources.py
+msgid "You cannot replace this source."
+msgstr "Vous ne pouvez pas remplacer cette source."
+
+#: admin/sources.py
+#, python-format
+msgid "%(source)s: recorded. Try it before using it."
+msgstr "%(source)s : source enregistrée. Essayez-la avant de l’utiliser."
+
+#: admin/sources.py
+#, python-format
+msgid "Try %(name)s"
+msgstr "Essai de %(name)s"
+
+#: admin/sources.py
+#, python-format
+msgid "Paths of %(name)s"
+msgstr "Chemins de %(name)s"
+
+#: api.py
+msgid "Publisher"
+msgstr "Éditeur"
+
+#: api.py
+msgid "Who publishes the API"
+msgstr "Qui publie l’API"
+
+#: api.py
+msgid "License"
+msgstr "Licence"
+
+#: api.py
+msgid "Conditions for using the data"
+msgstr "Conditions d’utilisation des données"
+
+#: api.py
+msgid "License URL"
+msgstr "Adresse de la licence"
+
+#: api.py
+msgid "Address of the license"
+msgstr "Adresse de la licence"
+
+#: api.py
+msgid "Citation"
+msgstr "Mention"
+
+#: api.py
+msgid "Credit to show with the data"
+msgstr "Mention à afficher avec les données"
+
+#: api.py
+msgid "Site URL"
+msgstr "Adresse du site"
+
+#: api.py
+msgid "Where to find the data again"
+msgstr "Où retrouver les données"
+
+#: api.py
+msgid "Documentation URL"
+msgstr "Adresse de la documentation"
+
+#: api.py
+msgid "Address of the API documentation"
+msgstr "Adresse de la documentation de l’API"
+
+#: api.py fields.py models/provider.py
+msgid "Provider"
+msgstr "Fournisseur"
+
+#: api.py models/provider.py
+msgid "Providers"
+msgstr "Fournisseurs"
+
+#: audit.py
+msgid "created by"
+msgstr "créé par"
+
+#: audit.py
+msgid "updated by"
+msgstr "modifié par"
+
+#: fallbacks.py
+msgid "provider"
+msgstr "fournisseur"
+
+#: fallbacks.py
+msgid "means"
+msgstr "moyen"
+
+#: fallbacks.py
+msgid "file"
+msgstr "fichier"
+
+#: fallbacks.py
+msgid "origin"
+msgstr "origine"
+
+#: fallbacks.py
+msgid "day"
+msgstr "jour"
+
+#: fallbacks.py
+msgid "fallback file"
+msgstr "fichier de secours"
+
+#: fallbacks.py
+msgid "fallback files"
+msgstr "fichiers de secours"
+
+#: fields.py
+msgid "Select a provider"
+msgstr "Choisissez un fournisseur"
+
+#: fields.py
+msgid "---------"
+msgstr "---------"
+
+#: models/define.py models/provider.py
+msgid "Provider name"
+msgstr "Nom du fournisseur"
+
+#: models/define.py
+msgid "Display Name"
+msgstr "Nom affiché"
+
+#: models/define.py
+msgid "Provider display name"
+msgstr "Nom affiché du fournisseur"
+
+#: models/define.py
+msgid "Description"
+msgstr "Description"
+
+#: models/define.py
+msgid "Provider description"
+msgstr "Description du fournisseur"
+
+#: models/define.py
+msgid "Priority"
+msgstr "Priorité"
+
+#: models/define.py
+msgid "Provider priority"
+msgstr "Priorité du fournisseur"
+
+#: models/define.py
+msgid "Config prefix"
+msgstr "Préfixe de la configuration"
+
+#: models/define.py
+msgid "Config keys"
+msgstr "Clés de configuration"
+
+#: models/define.py
+msgid "Missing config keys"
+msgstr "Clés de configuration manquantes"
+
+#: models/define.py
+msgid "Is config ready"
+msgstr "Configuration prête"
+
+#: models/define.py
+msgid "Config count"
+msgstr "Nombre de configurations"
+
+#: models/define.py
+msgid "Number of configurations"
+msgstr "Nombre de configurations"
+
+#: models/define.py
+msgid "Required packages"
+msgstr "Paquets nécessaires"
+
+#: models/define.py
+msgid "Missing packages"
+msgstr "Paquets manquants"
+
+#: models/define.py
+msgid "Are packages installed"
+msgstr "Paquets installés"
+
+#: models/define.py
+msgid "Missing services"
+msgstr "Services manquants"
+
+#: models/define.py
+msgid "Are services implemented"
+msgstr "Services pris en charge"
+
+#: models/define.py models/service.py
+msgid "Service name"
+msgstr "Nom du service"
+
+#: models/define.py
+msgid "Service fields"
+msgstr "Champs du service"
+
+#: models/define.py
+msgid "Service description"
+msgstr "Description du service"
+
+#: models/define.py
+msgid "Has {}"
+msgstr "Propose {}"
+
+#: models/define.py
+msgid "Cost {}"
+msgstr "Coût de {}"
+
+#: models/service.py
+msgid "Provider Service"
+msgstr "Service des fournisseurs"
+
+#: secrets.py
+msgid "The key can no longer be read, because the encryption key of this server has changed. Type it again."
+msgstr "La clé n’est plus lisible, car la clé de chiffrement de ce serveur a changé. Saisissez-la de nouveau."
+
+#: secrets.py
+#, python-format
+msgid "The key was typed for %(site)s. Type it again for %(new_site)s."
+msgstr "La clé a été saisie pour %(site)s. Saisissez-la de nouveau pour %(new_site)s."
+
+#: sources.py
+msgid "No key"
+msgstr "Aucune clé"
+
+#: sources.py
+msgid "Key in a parameter"
+msgstr "Clé dans un paramètre"
+
+#: sources.py
+msgid "Key in a header"
+msgstr "Clé dans un en-tête"
+
+#: sources.py
+msgid "Bearer token"
+msgstr "Jeton « Bearer »"
+
+#: sources.py
+msgid "User name and password"
+msgstr "Nom d’utilisateur et mot de passe"
+
+#: sources.py
+msgid "One answer"
+msgstr "Une seule réponse"
+
+#: sources.py
+msgid "Page number"
+msgstr "Numéro de page"
+
+#: sources.py
+msgid "Offset"
+msgstr "Décalage"
+
+#: sources.py
+msgid "Cursor given by the answer"
+msgstr "Curseur donné par la réponse"
+
+#: sources.py
+msgid "Address given by the answer"
+msgstr "Adresse donnée par la réponse"
+
+#: sources.py
+msgid "code"
+msgstr "code"
+
+#: sources.py
+msgid "Use a form like my-source."
+msgstr "Utilisez une forme comme ma-source."
+
+#: sources.py
+msgid "Stable identifier, such as world-bank-population."
+msgstr "Identifiant stable, comme world-bank-population."
+
+#: sources.py
+msgid "name"
+msgstr "nom"
+
+#: sources.py
+msgid "publisher"
+msgstr "éditeur"
+
+#: sources.py
+msgid "license"
+msgstr "licence"
+
+#: sources.py
+msgid "Conditions for using the data."
+msgstr "Conditions d’utilisation des données."
+
+#: sources.py
+msgid "license url"
+msgstr "adresse de la licence"
+
+#: sources.py
+msgid "citation"
+msgstr "mention"
+
+#: sources.py
+msgid "Credit to show with the data."
+msgstr "Mention à afficher avec les données."
+
+#: sources.py
+msgid "page for readers"
+msgstr "page pour les lecteurs"
+
+#: sources.py
+msgid "Where to find the data again."
+msgstr "Où retrouver les données."
+
+#: sources.py
+msgid "documentation url"
+msgstr "adresse de la documentation"
+
+#: sources.py
+msgid "address"
+msgstr "adresse"
+
+#: sources.py
+msgid "Without the parameters listed below."
+msgstr "Sans les paramètres indiqués plus bas."
+
+#: sources.py
+msgid "format"
+msgstr "format"
+
+#: sources.py
+msgid "delimiter"
+msgstr "séparateur"
+
+#: sources.py
+msgid "For CSV."
+msgstr "Pour le CSV."
+
+#: sources.py
+msgid "encoding"
+msgstr "encodage"
+
+#: sources.py
+msgid "path of the records"
+msgstr "chemin des éléments"
+
+#: sources.py
+msgid "Such as data.items. Empty if the answer is the list itself. Try the source to see what the answer holds."
+msgstr "Par exemple data.items. Vide si la réponse est la liste elle-même. Essayez la source pour voir ce que contient la réponse."
+
+#: sources.py
+msgid "pause"
+msgstr "pause"
+
+#: sources.py
+msgid "Seconds to wait between two requests."
+msgstr "Secondes à attendre entre deux requêtes."
+
+#: sources.py
+msgid "pages"
+msgstr "pages"
+
+#: sources.py
+msgid "parameter"
+msgstr "paramètre"
+
+#: sources.py
+msgid "Holds the page, offset or cursor."
+msgstr "Contient la page, le décalage ou le curseur."
+
+#: sources.py
+msgid "first page or offset"
+msgstr "première page ou premier décalage"
+
+#: sources.py
+msgid "parameter of the size"
+msgstr "paramètre de la taille"
+
+#: sources.py
+msgid "records per page"
+msgstr "éléments par page"
+
+#: sources.py
+msgid "path of what follows"
+msgstr "chemin de la suite"
+
+#: sources.py
+msgid "Where the answer gives the next cursor or address."
+msgstr "Où la réponse donne le curseur suivant ou l’adresse suivante."
+
+#: sources.py
+msgid "path of the total"
+msgstr "chemin du total"
+
+#: sources.py
+msgid "Where the answer gives the number of pages, or of records with an offset. Without it, pages are asked for until one is empty."
+msgstr "Où la réponse donne le nombre de pages, ou d’éléments avec un décalage. Sans lui, les pages sont demandées jusqu’à ce que l’une soit vide."
+
+#: sources.py
+msgid "base class"
+msgstr "classe de base"
+
+#: sources.py
+msgid "A provider class registered by this project. Empty uses the API provider alone."
+msgstr "Une classe de fournisseur déclarée par ce projet. Vide, seul le fournisseur d’API est utilisé."
+
+#: sources.py
+msgid "models"
+msgstr "modèles"
+
+#: sources.py
+msgid "Models that can use this API."
+msgstr "Modèles qui peuvent utiliser cette API."
+
+#: sources.py
+msgid "APIs"
+msgstr "API"
+
+#: sources.py
+msgid "Choose a base class registered by this project."
+msgstr "Choisissez une classe de base déclarée par ce projet."
+
+#: sources.py
+msgid "The description must be an object."
+msgstr "La description doit être un objet."
+
+#: sources.py
+#, python-format
+msgid "Unknown entries: %(names)s."
+msgstr "Entrées inconnues : %(names)s."
+
+#: sources.py
+msgid "source"
+msgstr "source"
+
+#: sources.py
+msgid "how to send the key"
+msgstr "envoi de la clé"
+
+#: sources.py
+msgid "name of the parameter or header"
+msgstr "nom du paramètre ou de l’en-tête"
+
+#: sources.py
+msgid "encrypted secret"
+msgstr "secret chiffré"
+
+#: sources.py
+msgid "default account"
+msgstr "compte par défaut"
+
+#: sources.py
+msgid "Used when a call does not choose an account."
+msgstr "Utilisé quand un appel ne choisit pas de compte."
+
+#: sources.py
+msgid "account"
+msgstr "compte"
+
+#: sources.py
+msgid "accounts"
+msgstr "comptes"
+
+#: sources.py
+msgid "Parameter"
+msgstr "Paramètre"
+
+#: sources.py
+msgid "Header"
+msgstr "En-tête"
+
+#: sources.py
+msgid "kind"
+msgstr "type"
+
+#: sources.py
+msgid "value"
+msgstr "valeur"
+
+#: sources.py
+msgid "parameters"
+msgstr "paramètres"
+
+#: sources.py
+msgid "This looks like a key. Type it in the section of the key, where it is encrypted."
+msgstr "Cela ressemble à une clé. Saisissez-la dans la partie réservée à la clé, où elle est chiffrée."
+
+#: sources.py
+#, python-format
+msgid "'%(name)s' already sends the key."
+msgstr "« %(name)s » envoie déjà la clé."
+
+#: sources.py
+#, python-format
+msgid "'%(line)s' must look like A = reported."
+msgstr "« %(line)s » doit être de la forme A = déclaré."
+
+#: sources.py
+msgid "Text"
+msgstr "Texte"
+
+#: sources.py
+msgid "Whole number"
+msgstr "Nombre entier"
+
+#: sources.py
+msgid "Number"
+msgstr "Nombre"
+
+#: sources.py
+msgid "Date"
+msgstr "Date"
+
+#: sources.py
+msgid "path"
+msgstr "chemin"
+
+#: sources.py
+msgid "Such as country.id. ../ goes to the object around, / to the whole answer."
+msgstr "Par exemple country.id. ../ remonte à l’objet englobant, / à la réponse entière."
+
+#: sources.py
+msgid "constant"
+msgstr "constante"
+
+#: sources.py
+msgid "Instead of a path: the same text for every record."
+msgstr "À la place d’un chemin : le même texte pour chaque élément."
+
+#: sources.py
+msgid "type"
+msgstr "type"
+
+#: sources.py
+msgid "choices"
+msgstr "remplacements"
+
+#: sources.py
+msgid "One replacement per line, such as A = reported."
+msgstr "Un remplacement par ligne, comme A = déclaré."
+
+#: sources.py
+msgid "date format"
+msgstr "format de date"
+
+#: sources.py
+msgid "Such as %d/%m/%Y. Empty for 2026-12-31."
+msgstr "Par exemple %d/%m/%Y. Vide pour 2026-12-31."
+
+#: sources.py
+msgid "form of numbers"
+msgstr "forme des nombres"
+
+#: sources.py
+msgid "multiplier"
+msgstr "multiplicateur"
+
+#: sources.py
+msgid "1000 for figures given in thousands."
+msgstr "1000 pour des chiffres donnés en milliers."
+
+#: sources.py
+msgid "round to"
+msgstr "arrondi"
+
+#: sources.py
+msgid "Number of decimals. Empty to keep them all."
+msgstr "Nombre de décimales. Vide pour toutes les garder."
+
+#: sources.py
+msgid "required"
+msgstr "obligatoire"
+
+#: sources.py
+msgid "A record without this value is set aside."
+msgstr "Un élément sans cette valeur est écarté."
+
+#: sources.py
+msgid "fields"
+msgstr "champs"
+
+#: sources.py
+msgid "field"
+msgstr "champ"
+
+#: sources.py
+msgid "has a value"
+msgstr "a une valeur"
+
+#: sources.py
+msgid "is empty"
+msgstr "est vide"
+
+#: sources.py
+msgid "is"
+msgstr "est"
+
+#: sources.py
+msgid "is not"
+msgstr "n’est pas"
+
+#: sources.py
+msgid "is one of (a|b|c)"
+msgstr "fait partie de (a|b|c)"
+
+#: sources.py
+msgid "Skip the record"
+msgstr "Ignorer l’élément"
+
+#: sources.py
+msgid "Report a problem"
+msgstr "Signaler un problème"
+
+#: sources.py
+msgid "test"
+msgstr "test"
+
+#: sources.py
+msgid "otherwise"
+msgstr "sinon"
+
+#: sources.py
+msgid "rules"
+msgstr "règles"
+
+#: sources.py
+msgid "rule"
+msgstr "règle"
+
+#: sources.py
+msgid "List of records"
+msgstr "Liste d’éléments"
+
+#: sources.py
+msgid "Values of one field"
+msgstr "Valeurs d’un champ"
+
+#: sources.py
+msgid "One record"
+msgstr "Un élément"
+
+#: sources.py
+#, python-brace-format
+msgid "Empty uses the address of the API. An argument is written {query}."
+msgstr "Vide, l’adresse de l’API est utilisée. Un argument s’écrit {query}."
+
+#: sources.py
+msgid "result"
+msgstr "résultat"
+
+#: sources.py
+msgid "Field whose values are the result, when the result is those values."
+msgstr "Champ dont les valeurs sont le résultat, quand le résultat est ces valeurs."
+
+#: sources.py
+msgid "hook"
+msgstr "fonction du projet"
+
+#: sources.py
+msgid "A hook registered by the project. Empty uses the address and the fields."
+msgstr "Une fonction déclarée par le projet. Vide, l’adresse et les champs sont utilisés."
+
+#: sources.py
+msgid "services"
+msgstr "services"
+
+#: sources.py
+msgid "service"
+msgstr "service"
+
+#: sources.py
+msgid "Use a service name like list_countries."
+msgstr "Utilisez un nom de service comme list_countries."
+
+#: sources.py
+msgid "Choose a service of this project."
+msgstr "Choisissez un service de ce projet."
+
+#: sources.py
+msgid "Choose a hook registered by this project."
+msgstr "Choisissez une fonction déclarée par ce projet."
+
+#: sources.py
+msgid "Unknown result."
+msgstr "Résultat inconnu."
+
+#: sources.py
+msgid "Must stay on the site of the API."
+msgstr "Doit rester sur le site de l’API."
+
+#: sources.py
+msgid "In the address"
+msgstr "Dans l’adresse"
+
+#: sources.py
+msgid "In a parameter"
+msgstr "Dans un paramètre"
+
+#: sources.py
+msgid "place"
+msgstr "emplacement"
+
+#: sources.py
+msgid "target"
+msgstr "cible"
+
+#: sources.py
+msgid "Parameter name. Empty uses the argument name."
+msgstr "Nom du paramètre. Vide, le nom de l’argument est utilisé."
+
+#: sources.py
+msgid "arguments"
+msgstr "arguments"
+
+#: sources.py
+msgid "argument"
+msgstr "argument"
+
+#: sources.py
+msgid "This address holds a key. Type the key in the account, where it is encrypted."
+msgstr "Cette adresse contient une clé. Saisissez la clé dans le compte, où elle est chiffrée."
+
+#: sources.py
+msgid "decimal mark"
+msgstr "séparateur décimal"
+
+#: sources.py
+msgid "decimals"
+msgstr "décimales"
+
+#: templates/admin/django_providerkit/fallback.html
+msgid "Deposited"
+msgstr "Déposé"
+
+#: templates/admin/django_providerkit/fallback.html
+#, python-format
+msgid "Cannot be read: %(error)s"
+msgstr "Illisible : %(error)s"
+
+#: templates/admin/django_providerkit/fallback.html
+msgid "The file is missing from the storage"
+msgstr "Le fichier manque dans le stockage"
+
+#: templates/admin/django_providerkit/fallback.html
+msgid "Nothing yet"
+msgstr "Rien pour l’instant"
+
+#: templates/admin/django_providerkit/fallback.html
+msgid "Download"
+msgstr "Télécharger"

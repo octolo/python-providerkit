@@ -25,6 +25,7 @@ from providerkit.api.description import (
 
 from .audit import AuditedModel
 from .secrets import decrypt, encrypt
+from django.utils.translation import gettext_lazy as _
 
 #: Entries that say what the source is, beside how to call it.
 ABOUT = (
@@ -43,116 +44,133 @@ class ApiSource(AuditedModel):
         XML = "xml", "XML"
 
     class Authentication(models.TextChoices):
-        NONE = "none", "No key"
-        QUERY = "query", "Key in a parameter"
-        HEADER = "header", "Key in a header"
-        BEARER = "bearer", "Bearer token"
-        BASIC = "basic", "User name and password"
+        NONE = "none", _("No key")
+        QUERY = "query", _("Key in a parameter")
+        HEADER = "header", _("Key in a header")
+        BEARER = "bearer", _("Bearer token")
+        BASIC = "basic", _("User name and password")
 
     class Pagination(models.TextChoices):
-        NONE = "none", "One answer"
-        PAGE = "page", "Page number"
-        OFFSET = "offset", "Offset"
-        CURSOR = "cursor", "Cursor given by the answer"
-        NEXT = "next", "Address given by the answer"
+        NONE = "none", _("One answer")
+        PAGE = "page", _("Page number")
+        OFFSET = "offset", _("Offset")
+        CURSOR = "cursor", _("Cursor given by the answer")
+        NEXT = "next", _("Address given by the answer")
 
     code: models.CharField = models.CharField(
+        _("code"),
         max_length=80,
         unique=True,
         validators=[
-            RegexValidator(r"^[a-z0-9]+(-[a-z0-9]+)*\Z", "Use a form like my-source.")
+            RegexValidator(
+                r"^[a-z0-9]+(-[a-z0-9]+)*\Z", _("Use a form like my-source.")
+            )
         ],
-        help_text="Stable identifier, such as world-bank-population.",
+        help_text=_("Stable identifier, such as world-bank-population."),
     )
-    display_name: models.CharField = models.CharField("name", max_length=200)
-    publisher: models.CharField = models.CharField(max_length=200)
+    display_name: models.CharField = models.CharField(_("name"), max_length=200)
+    publisher: models.CharField = models.CharField(_("publisher"), max_length=200)
     license: models.CharField = models.CharField(
-        max_length=200, help_text="Conditions for using the data."
+        _("license"), max_length=200, help_text=_("Conditions for using the data.")
     )
-    license_url: models.URLField = models.URLField(max_length=500, blank=True)
+    license_url: models.URLField = models.URLField(
+        _("license url"), max_length=500, blank=True
+    )
     citation: models.CharField = models.CharField(
-        max_length=300, help_text="Credit to show with the data."
+        _("citation"), max_length=300, help_text=_("Credit to show with the data.")
     )
     site_url: models.URLField = models.URLField(
-        "page for readers",
+        _("page for readers"),
         max_length=500,
         blank=True,
-        help_text="Where to find the data again.",
+        help_text=_("Where to find the data again."),
     )
-    documentation_url: models.URLField = models.URLField(max_length=500, blank=True)
+    documentation_url: models.URLField = models.URLField(
+        _("documentation url"), max_length=500, blank=True
+    )
 
     url: models.URLField = models.URLField(
-        "address", max_length=500, help_text="Without the parameters listed below."
+        _("address"),
+        max_length=500,
+        help_text=_("Without the parameters listed below."),
     )
     format: models.CharField = models.CharField(
-        max_length=10, choices=Format, default=Format.JSON
+        _("format"), max_length=10, choices=Format, default=Format.JSON
     )
     delimiter: models.CharField = models.CharField(
-        max_length=1, default=",", help_text="For CSV."
+        _("delimiter"), max_length=1, default=",", help_text=_("For CSV.")
     )
     encoding: models.CharField = models.CharField(
-        max_length=40, default="utf-8-sig", help_text="For CSV."
+        _("encoding"), max_length=40, default="utf-8-sig", help_text=_("For CSV.")
     )
     records: models.CharField = models.CharField(
-        "path of the records",
+        _("path of the records"),
         max_length=200,
         blank=True,
-        help_text="Such as data.items. Empty if the answer is the list itself. Try the source to "
-        "see what the answer holds.",
+        help_text=_(
+            "Such as data.items. Empty if the answer is the list itself. Try the source to "
+            "see what the answer holds."
+        ),
     )
     pause: models.FloatField = models.FloatField(
+        _("pause"),
         default=0,
         validators=[MinValueValidator(0), MaxValueValidator(60)],
-        help_text="Seconds to wait between two requests.",
+        help_text=_("Seconds to wait between two requests."),
     )
 
     pagination_kind: models.CharField = models.CharField(
-        "pages", max_length=10, choices=Pagination, default=Pagination.NONE
+        _("pages"), max_length=10, choices=Pagination, default=Pagination.NONE
     )
     pagination_param: models.CharField = models.CharField(
-        "parameter",
+        _("parameter"),
         max_length=100,
         blank=True,
-        help_text="Holds the page, offset or cursor.",
+        help_text=_("Holds the page, offset or cursor."),
     )
     pagination_start: models.PositiveIntegerField = models.PositiveIntegerField(
-        "first page or offset", default=1
+        _("first page or offset"), default=1
     )
     pagination_size_param: models.CharField = models.CharField(
-        "parameter of the size", max_length=100, blank=True
+        _("parameter of the size"), max_length=100, blank=True
     )
     pagination_size: models.PositiveIntegerField = models.PositiveIntegerField(
-        "records per page", default=0
+        _("records per page"), default=0
     )
     pagination_path: models.CharField = models.CharField(
-        "path of what follows",
+        _("path of what follows"),
         max_length=200,
         blank=True,
-        help_text="Where the answer gives the next cursor or address.",
+        help_text=_("Where the answer gives the next cursor or address."),
     )
     pagination_total: models.CharField = models.CharField(
-        "path of the total",
+        _("path of the total"),
         max_length=200,
         blank=True,
-        help_text="Where the answer gives the number of pages, or of records with an offset. "
-        "Without it, pages are asked for until one is empty.",
+        help_text=_(
+            "Where the answer gives the number of pages, or of records with an offset. "
+            "Without it, pages are asked for until one is empty."
+        ),
     )
     base: models.CharField = models.CharField(
-        "base class",
+        _("base class"),
         max_length=80,
         blank=True,
-        help_text="A provider class registered by this project. Empty uses the API provider alone.",
+        help_text=_(
+            "A provider class registered by this project. Empty uses the API provider alone."
+        ),
     )
     models: models.ManyToManyField = models.ManyToManyField(
         "contenttypes.ContentType",
+        verbose_name=_("models"),
         blank=True,
         related_name="apis",
-        help_text="Models that can use this API.",
+        help_text=_("Models that can use this API."),
     )
 
     class Meta:
-        verbose_name = "API"
-        verbose_name_plural = "APIs"
+        verbose_name = _("API")
+        verbose_name_plural = _("APIs")
         ordering = ["code"]
 
     def __str__(self):
@@ -163,7 +181,7 @@ class ApiSource(AuditedModel):
         bases = _bases()
         if self.base and self.base not in bases:
             raise ValidationError(
-                {"base": "Choose a base class registered by this project."}
+                {"base": _("Choose a base class registered by this project.")}
             )
         try:
             Description.load(self._config_to_validate())
@@ -299,7 +317,7 @@ class ApiSource(AuditedModel):
         path = _bases().get(self.base)
         if not path:
             raise ValidationError(
-                {"base": "Choose a base class registered by this project."}
+                {"base": _("Choose a base class registered by this project.")}
             )
         from django.utils.module_loading import import_string
 
@@ -341,9 +359,11 @@ class ApiSource(AuditedModel):
         Its accounts are kept. Raises ``ValidationError``.
         """
         if not isinstance(data, dict):
-            raise ValidationError("The description must be an object.")
+            raise ValidationError(_("The description must be an object."))
         if unknown := sorted(set(data) - {"name", "config", "base", *ABOUT}):
-            raise ValidationError(f"Unknown entries: {', '.join(unknown)}.")
+            raise ValidationError(
+                _("Unknown entries: %(names)s.") % {"names": ", ".join(unknown)}
+            )
         try:
             api = Description.load(data.get("config") or {})
         except DescriptionError as error:
@@ -403,28 +423,33 @@ class ApiAccount(AuditedModel):
     """One account that can call an API. The key stays on the account."""
 
     source: models.ForeignKey = models.ForeignKey(
-        ApiSource, on_delete=models.CASCADE, related_name="accounts"
+        ApiSource,
+        verbose_name=_("source"),
+        on_delete=models.CASCADE,
+        related_name="accounts",
     )
-    name: models.CharField = models.CharField(max_length=100)
+    name: models.CharField = models.CharField(_("name"), max_length=100)
     auth_kind: models.CharField = models.CharField(
-        "how to send the key",
+        _("how to send the key"),
         max_length=10,
         choices=ApiSource.Authentication,
         default=ApiSource.Authentication.NONE,
     )
     auth_name: models.CharField = models.CharField(
-        "name of the parameter or header", max_length=100, blank=True
+        _("name of the parameter or header"), max_length=100, blank=True
     )
-    encrypted_secret: models.TextField = models.TextField(blank=True, editable=False)
+    encrypted_secret: models.TextField = models.TextField(
+        _("encrypted secret"), blank=True, editable=False
+    )
     is_default: models.BooleanField = models.BooleanField(
-        "default account",
+        _("default account"),
         default=False,
-        help_text="Used when a call does not choose an account.",
+        help_text=_("Used when a call does not choose an account."),
     )
 
     class Meta:
-        verbose_name = "account"
-        verbose_name_plural = "accounts"
+        verbose_name = _("account")
+        verbose_name_plural = _("accounts")
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(
@@ -472,20 +497,24 @@ class ApiAccount(AuditedModel):
 
 class ApiParameter(AuditedModel):
     class Kind(models.TextChoices):
-        PARAM = "param", "Parameter"
-        HEADER = "header", "Header"
+        PARAM = "param", _("Parameter")
+        HEADER = "header", _("Header")
 
     source: models.ForeignKey = models.ForeignKey(
-        ApiSource, on_delete=models.CASCADE, related_name="parameters"
+        ApiSource,
+        verbose_name=_("source"),
+        on_delete=models.CASCADE,
+        related_name="parameters",
     )
     kind: models.CharField = models.CharField(
-        max_length=10, choices=Kind, default=Kind.PARAM
+        _("kind"), max_length=10, choices=Kind, default=Kind.PARAM
     )
-    name: models.CharField = models.CharField(max_length=100)
-    value: models.CharField = models.CharField(max_length=2000, blank=True)
+    name: models.CharField = models.CharField(_("name"), max_length=100)
+    value: models.CharField = models.CharField(_("value"), max_length=2000, blank=True)
 
     class Meta:
-        verbose_name = "parameter"
+        verbose_name_plural = _("parameters")
+        verbose_name = _("parameter")
         ordering = ["id"]
         constraints = [
             models.UniqueConstraint(
@@ -500,8 +529,8 @@ class ApiParameter(AuditedModel):
         super().clean()
         if self.name.lower() in _KEY_NAMES:
             raise ValidationError(
-                {"name": "This looks like a key. Type it in the section of the key, where it is "
-                "encrypted."}
+                {"name": _("This looks like a key. Type it in the section of the key, where it is "
+                "encrypted.")}
             )  # fmt: skip
         if (
             self.kind == self.Kind.PARAM
@@ -510,7 +539,9 @@ class ApiParameter(AuditedModel):
             and account.auth_kind == ApiSource.Authentication.QUERY
             and account.auth_name == self.name
         ):
-            raise ValidationError({"name": f"'{self.name}' already sends the key."})
+            raise ValidationError(
+                {"name": _("'%(name)s' already sends the key.") % {"name": self.name}}
+            )
         if self.kind == self.Kind.HEADER:
             try:
                 Description.load(
@@ -528,7 +559,10 @@ def _parse_choices(text):
         name, equals, value = line.partition("=")
         if not equals or not name.strip() or not value.strip():
             raise ValidationError(
-                {"choices": f"'{line.strip()}' must look like A = reported."}
+                {
+                    "choices": _("'%(line)s' must look like A = reported.")
+                    % {"line": line.strip()}
+                }
             )
         choices[name.strip()] = value.strip()
     return choices
@@ -538,56 +572,77 @@ class ApiField(AuditedModel):
     """One value to read from each record."""
 
     class Type(models.TextChoices):
-        TEXT = "text", "Text"
-        INTEGER = "integer", "Whole number"
-        DECIMAL = "decimal", "Number"
-        DATE = "date", "Date"
+        TEXT = "text", _("Text")
+        INTEGER = "integer", _("Whole number")
+        DECIMAL = "decimal", _("Number")
+        DATE = "date", _("Date")
 
     class DecimalMark(models.TextChoices):
         POINT = ".", "1,234.5"
         COMMA = ",", "1.234,5"
 
     source: models.ForeignKey = models.ForeignKey(
-        ApiSource, on_delete=models.CASCADE, related_name="fields"
+        ApiSource,
+        verbose_name=_("source"),
+        on_delete=models.CASCADE,
+        related_name="fields",
     )
-    name: models.CharField = models.CharField(max_length=100)
+    name: models.CharField = models.CharField(_("name"), max_length=100)
     path: models.CharField = models.CharField(
+        _("path"),
         max_length=200,
         blank=True,
-        help_text="Such as country.id. ../ goes to the object around, / to the whole answer.",
+        help_text=_(
+            "Such as country.id. ../ goes to the object around, / to the whole answer."
+        ),
     )
     constant: models.CharField = models.CharField(
+        _("constant"),
         max_length=500,
         blank=True,
-        help_text="Instead of a path: the same text for every record.",
+        help_text=_("Instead of a path: the same text for every record."),
     )
     type: models.CharField = models.CharField(
-        max_length=10, choices=Type, default=Type.TEXT
+        _("type"), max_length=10, choices=Type, default=Type.TEXT
     )
     choices: models.TextField = models.TextField(
-        blank=True, help_text="One replacement per line, such as A = reported."
+        _("choices"),
+        blank=True,
+        help_text=_("One replacement per line, such as A = reported."),
     )
     date_format: models.CharField = models.CharField(
-        max_length=40, blank=True, help_text="Such as %d/%m/%Y. Empty for 2026-12-31."
+        _("date format"),
+        max_length=40,
+        blank=True,
+        help_text=_("Such as %d/%m/%Y. Empty for 2026-12-31."),
     )
     decimal_mark: models.CharField = models.CharField(
-        "form of numbers", max_length=1, choices=DecimalMark, default=DecimalMark.POINT
+        _("form of numbers"),
+        max_length=1,
+        choices=DecimalMark,
+        default=DecimalMark.POINT,
     )
     multiplier: models.CharField = models.CharField(
-        max_length=20, default="1", help_text="1000 for figures given in thousands."
+        _("multiplier"),
+        max_length=20,
+        default="1",
+        help_text=_("1000 for figures given in thousands."),
     )
     decimals: models.PositiveSmallIntegerField = models.PositiveSmallIntegerField(
-        "round to",
+        _("round to"),
         null=True,
         blank=True,
-        help_text="Number of decimals. Empty to keep them all.",
+        help_text=_("Number of decimals. Empty to keep them all."),
     )
     required: models.BooleanField = models.BooleanField(
-        default=True, help_text="A record without this value is set aside."
+        _("required"),
+        default=True,
+        help_text=_("A record without this value is set aside."),
     )
 
     class Meta:
-        verbose_name = "field"
+        verbose_name_plural = _("fields")
+        verbose_name = _("field")
         ordering = ["id"]
         constraints = [
             models.UniqueConstraint(
@@ -632,30 +687,34 @@ class ApiRule(AuditedModel):
     """A condition for using a record."""
 
     class Test(models.TextChoices):
-        FILLED = "filled", "has a value"
-        EMPTY = "empty", "is empty"
-        EQUALS = "equals", "is"
-        DIFFERS = "differs", "is not"
-        ONE_OF = "one_of", "is one of (a|b|c)"
+        FILLED = "filled", _("has a value")
+        EMPTY = "empty", _("is empty")
+        EQUALS = "equals", _("is")
+        DIFFERS = "differs", _("is not")
+        ONE_OF = "one_of", _("is one of (a|b|c)")
 
     class Otherwise(models.TextChoices):
-        SKIP = "skip", "Skip the record"
-        REJECT = "reject", "Report a problem"
+        SKIP = "skip", _("Skip the record")
+        REJECT = "reject", _("Report a problem")
 
     source: models.ForeignKey = models.ForeignKey(
-        ApiSource, on_delete=models.CASCADE, related_name="rules"
+        ApiSource,
+        verbose_name=_("source"),
+        on_delete=models.CASCADE,
+        related_name="rules",
     )
-    path: models.CharField = models.CharField(max_length=200)
+    path: models.CharField = models.CharField(_("path"), max_length=200)
     test: models.CharField = models.CharField(
-        max_length=10, choices=Test, default=Test.FILLED
+        _("test"), max_length=10, choices=Test, default=Test.FILLED
     )
-    value: models.CharField = models.CharField(max_length=1000, blank=True)
+    value: models.CharField = models.CharField(_("value"), max_length=1000, blank=True)
     otherwise: models.CharField = models.CharField(
-        max_length=10, choices=Otherwise, default=Otherwise.SKIP
+        _("otherwise"), max_length=10, choices=Otherwise, default=Otherwise.SKIP
     )
 
     class Meta:
-        verbose_name = "rule"
+        verbose_name_plural = _("rules")
+        verbose_name = _("rule")
         ordering = ["id"]
 
     def __str__(self):
@@ -697,70 +756,87 @@ class ApiService(AuditedModel):
     """One service of an API: its address, its arguments, and where its data is."""
 
     class Result(models.TextChoices):
-        RECORDS = "records", "List of records"
-        VALUES = "values", "Values of one field"
-        ONE = "one", "One record"
+        RECORDS = "records", _("List of records")
+        VALUES = "values", _("Values of one field")
+        ONE = "one", _("One record")
 
     source: models.ForeignKey = models.ForeignKey(
-        ApiSource, on_delete=models.CASCADE, related_name="services"
+        ApiSource,
+        verbose_name=_("source"),
+        on_delete=models.CASCADE,
+        related_name="services",
     )
-    name: models.CharField = models.CharField(max_length=80)
+    name: models.CharField = models.CharField(_("name"), max_length=80)
     url: models.CharField = models.CharField(
-        "address",
+        _("address"),
         max_length=500,
         blank=True,
-        help_text="Empty uses the address of the API. An argument is written {query}.",
+        help_text=_(
+            "Empty uses the address of the API. An argument is written {query}."
+        ),
     )
     format: models.CharField = models.CharField(
-        max_length=10, choices=ApiSource.Format, blank=True
+        _("format"), max_length=10, choices=ApiSource.Format, blank=True
     )
-    delimiter: models.CharField = models.CharField(max_length=1, blank=True)
-    encoding: models.CharField = models.CharField(max_length=40, blank=True)
+    delimiter: models.CharField = models.CharField(
+        _("delimiter"), max_length=1, blank=True
+    )
+    encoding: models.CharField = models.CharField(
+        _("encoding"), max_length=40, blank=True
+    )
     records: models.CharField = models.CharField(
-        "path of the records", max_length=200, blank=True
+        _("path of the records"), max_length=200, blank=True
     )
     pause: models.FloatField = models.FloatField(
+        _("pause"),
         null=True,
         blank=True,
         validators=[MinValueValidator(0), MaxValueValidator(60)],
     )
     pagination_kind: models.CharField = models.CharField(
-        "pages", max_length=10, choices=ApiSource.Pagination, blank=True
+        _("pages"), max_length=10, choices=ApiSource.Pagination, blank=True
     )
     pagination_param: models.CharField = models.CharField(
-        "parameter", max_length=100, blank=True
+        _("parameter"), max_length=100, blank=True
     )
     pagination_start: models.PositiveIntegerField = models.PositiveIntegerField(
-        "first page or offset", default=1
+        _("first page or offset"), default=1
     )
     pagination_size_param: models.CharField = models.CharField(
-        "parameter of the size", max_length=100, blank=True
+        _("parameter of the size"), max_length=100, blank=True
     )
     pagination_size: models.PositiveIntegerField = models.PositiveIntegerField(
-        "records per page", default=0
+        _("records per page"), default=0
     )
     pagination_path: models.CharField = models.CharField(
-        "path of what follows", max_length=200, blank=True
+        _("path of what follows"), max_length=200, blank=True
     )
     pagination_total: models.CharField = models.CharField(
-        "path of the total", max_length=200, blank=True
+        _("path of the total"), max_length=200, blank=True
     )
     result: models.CharField = models.CharField(
-        max_length=10, choices=Result, default=Result.RECORDS
+        _("result"), max_length=10, choices=Result, default=Result.RECORDS
     )
     value: models.CharField = models.CharField(
+        _("value"),
         max_length=100,
         blank=True,
-        help_text="Field whose values are the result, when the result is those values.",
+        help_text=_(
+            "Field whose values are the result, when the result is those values."
+        ),
     )
     hook: models.CharField = models.CharField(
+        _("hook"),
         max_length=80,
         blank=True,
-        help_text="A hook registered by the project. Empty uses the address and the fields.",
+        help_text=_(
+            "A hook registered by the project. Empty uses the address and the fields."
+        ),
     )
 
     class Meta:
-        verbose_name = "service"
+        verbose_name_plural = _("services")
+        verbose_name = _("service")
         ordering = ["name"]
         constraints = [
             models.UniqueConstraint(
@@ -777,15 +853,19 @@ class ApiService(AuditedModel):
             not re.fullmatch(r"[a-z][a-z0-9_]*", self.name or "")
             or self.name == "sample"
         ):
-            raise ValidationError({"name": "Use a service name like list_countries."})
+            raise ValidationError(
+                {"name": _("Use a service name like list_countries.")}
+            )
         catalog = _catalog()
         if catalog is not None and self.name not in catalog:
-            raise ValidationError({"name": "Choose a service of this project."})
+            raise ValidationError({"name": _("Choose a service of this project.")})
         hooks = getattr(settings, "PROVIDERKIT_API_HOOKS", {})
         if self.hook and self.hook not in hooks:
-            raise ValidationError({"hook": "Choose a hook registered by this project."})
+            raise ValidationError(
+                {"hook": _("Choose a hook registered by this project.")}
+            )
         if self.result not in RESULTS:
-            raise ValidationError({"result": "Unknown result."})
+            raise ValidationError({"result": _("Unknown result.")})
         if self.url:
             _reject_credential_query(self.url)
         self._check_request()
@@ -797,7 +877,7 @@ class ApiService(AuditedModel):
                 home.hostname,
                 home.port,
             ):
-                raise ValidationError({"url": "Must stay on the site of the API."})
+                raise ValidationError({"url": _("Must stay on the site of the API.")})
 
     def _check_request(self):
         try:
@@ -945,24 +1025,29 @@ class ApiService(AuditedModel):
 
 class ApiServiceArgument(AuditedModel):
     class Place(models.TextChoices):
-        PATH = "path", "In the address"
-        PARAM = "param", "In a parameter"
+        PATH = "path", _("In the address")
+        PARAM = "param", _("In a parameter")
 
     service: models.ForeignKey = models.ForeignKey(
-        ApiService, on_delete=models.CASCADE, related_name="arguments"
+        ApiService,
+        verbose_name=_("service"),
+        on_delete=models.CASCADE,
+        related_name="arguments",
     )
-    name: models.CharField = models.CharField(max_length=80)
+    name: models.CharField = models.CharField(_("name"), max_length=80)
     place: models.CharField = models.CharField(
-        max_length=10, choices=Place, default=Place.PARAM
+        _("place"), max_length=10, choices=Place, default=Place.PARAM
     )
     target: models.CharField = models.CharField(
+        _("target"),
         max_length=80,
         blank=True,
-        help_text="Parameter name. Empty uses the argument name.",
+        help_text=_("Parameter name. Empty uses the argument name."),
     )
 
     class Meta:
-        verbose_name = "argument"
+        verbose_name_plural = _("arguments")
+        verbose_name = _("argument")
         ordering = ["id"]
         constraints = [
             models.UniqueConstraint(
@@ -987,16 +1072,23 @@ class ApiServiceArgument(AuditedModel):
 
 class ApiServiceParameter(AuditedModel):
     service: models.ForeignKey = models.ForeignKey(
-        ApiService, on_delete=models.CASCADE, related_name="parameters"
+        ApiService,
+        verbose_name=_("service"),
+        on_delete=models.CASCADE,
+        related_name="parameters",
     )
     kind: models.CharField = models.CharField(
-        max_length=10, choices=ApiParameter.Kind, default=ApiParameter.Kind.PARAM
+        _("kind"),
+        max_length=10,
+        choices=ApiParameter.Kind,
+        default=ApiParameter.Kind.PARAM,
     )
-    name: models.CharField = models.CharField(max_length=100)
-    value: models.CharField = models.CharField(max_length=2000, blank=True)
+    name: models.CharField = models.CharField(_("name"), max_length=100)
+    value: models.CharField = models.CharField(_("value"), max_length=2000, blank=True)
 
     class Meta:
-        verbose_name = "parameter"
+        verbose_name_plural = _("parameters")
+        verbose_name = _("parameter")
         ordering = ["id"]
         constraints = [
             models.UniqueConstraint(
@@ -1012,8 +1104,8 @@ class ApiServiceParameter(AuditedModel):
         super().clean()
         if self.name.lower() in _KEY_NAMES:
             raise ValidationError(
-                {"name": "This looks like a key. Type it in the section of the key, where it is "
-                "encrypted."}
+                {"name": _("This looks like a key. Type it in the section of the key, where it is "
+                "encrypted.")}
             )  # fmt: skip
         if self.kind == ApiParameter.Kind.HEADER:
             try:
@@ -1030,8 +1122,10 @@ def _reject_credential_query(url):
         if name.lower() in _KEY_NAMES:
             raise ValidationError(
                 {
-                    "url": "This address holds a key. Type the key in the account, "
-                    "where it is encrypted."
+                    "url": _(
+                        "This address holds a key. Type the key in the account, "
+                        "where it is encrypted."
+                    )
                 }
             )
 
@@ -1040,27 +1134,40 @@ class ApiServiceField(AuditedModel):
     """One value to read from each record of a service."""
 
     service: models.ForeignKey = models.ForeignKey(
-        ApiService, on_delete=models.CASCADE, related_name="fields"
+        ApiService,
+        verbose_name=_("service"),
+        on_delete=models.CASCADE,
+        related_name="fields",
     )
-    name: models.CharField = models.CharField(max_length=100)
-    path: models.CharField = models.CharField(max_length=200, blank=True)
-    constant: models.CharField = models.CharField(max_length=500, blank=True)
+    name: models.CharField = models.CharField(_("name"), max_length=100)
+    path: models.CharField = models.CharField(_("path"), max_length=200, blank=True)
+    constant: models.CharField = models.CharField(
+        _("constant"), max_length=500, blank=True
+    )
     type: models.CharField = models.CharField(
-        max_length=10, choices=ApiField.Type, default=ApiField.Type.TEXT
+        _("type"), max_length=10, choices=ApiField.Type, default=ApiField.Type.TEXT
     )
-    choices: models.TextField = models.TextField(blank=True)
-    date_format: models.CharField = models.CharField(max_length=40, blank=True)
+    choices: models.TextField = models.TextField(_("choices"), blank=True)
+    date_format: models.CharField = models.CharField(
+        _("date format"), max_length=40, blank=True
+    )
     decimal_mark: models.CharField = models.CharField(
-        max_length=1, choices=ApiField.DecimalMark, default=ApiField.DecimalMark.POINT
+        _("decimal mark"),
+        max_length=1,
+        choices=ApiField.DecimalMark,
+        default=ApiField.DecimalMark.POINT,
     )
-    multiplier: models.CharField = models.CharField(max_length=20, default="1")
+    multiplier: models.CharField = models.CharField(
+        _("multiplier"), max_length=20, default="1"
+    )
     decimals: models.PositiveSmallIntegerField = models.PositiveSmallIntegerField(
-        null=True, blank=True
+        _("decimals"), null=True, blank=True
     )
-    required: models.BooleanField = models.BooleanField(default=True)
+    required: models.BooleanField = models.BooleanField(_("required"), default=True)
 
     class Meta:
-        verbose_name = "field"
+        verbose_name_plural = _("fields")
+        verbose_name = _("field")
         ordering = ["id"]
         constraints = [
             models.UniqueConstraint(
@@ -1103,19 +1210,26 @@ class ApiServiceField(AuditedModel):
 
 class ApiServiceRule(AuditedModel):
     service: models.ForeignKey = models.ForeignKey(
-        ApiService, on_delete=models.CASCADE, related_name="rules"
+        ApiService,
+        verbose_name=_("service"),
+        on_delete=models.CASCADE,
+        related_name="rules",
     )
-    path: models.CharField = models.CharField(max_length=200)
+    path: models.CharField = models.CharField(_("path"), max_length=200)
     test: models.CharField = models.CharField(
-        max_length=10, choices=ApiRule.Test, default=ApiRule.Test.FILLED
+        _("test"), max_length=10, choices=ApiRule.Test, default=ApiRule.Test.FILLED
     )
-    value: models.CharField = models.CharField(max_length=1000, blank=True)
+    value: models.CharField = models.CharField(_("value"), max_length=1000, blank=True)
     otherwise: models.CharField = models.CharField(
-        max_length=10, choices=ApiRule.Otherwise, default=ApiRule.Otherwise.SKIP
+        _("otherwise"),
+        max_length=10,
+        choices=ApiRule.Otherwise,
+        default=ApiRule.Otherwise.SKIP,
     )
 
     class Meta:
-        verbose_name = "rule"
+        verbose_name_plural = _("rules")
+        verbose_name = _("rule")
         ordering = ["id"]
 
     def __str__(self):

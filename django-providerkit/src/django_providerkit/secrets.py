@@ -8,6 +8,7 @@ from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 from cryptography.hazmat.primitives.hashes import SHA256
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 _INFO = b"django-providerkit-api"
 
@@ -48,12 +49,15 @@ def decrypt(token: str, url: str) -> str:
         site, secret = json.loads(_fernet().decrypt(token.encode()))
     except InvalidToken:
         raise SecretError(
-            "The key can no longer be read, because the encryption key of this server has "
-            "changed. Type it again."
+            _(
+                "The key can no longer be read, because the encryption key of this server "
+                "has changed. Type it again."
+            )
         ) from None
     if site != site_of(url):
         # Otherwise whoever can edit the address could have the key sent to their own site.
         raise SecretError(
-            f"The key was typed for {site}. Type it again for {site_of(url)}."
+            _("The key was typed for %(site)s. Type it again for %(new_site)s.")
+            % {"site": site, "new_site": site_of(url)}
         )
     return secret
