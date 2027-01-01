@@ -51,6 +51,8 @@ def test_a_web_page_is_refused_whatever_was_asked(name) -> None:
         (b"Too many requests", "a.zip"),
         (b"<error/>", "a.json"),
         (b"Forbidden", "a.xml"),
+        ("Forbidden".encode("utf-16"), "a.xml"),
+        ("<html></html>".encode("utf-16"), "a.csv"),
         (b"{}", "a.parquet"),
     ],
 )

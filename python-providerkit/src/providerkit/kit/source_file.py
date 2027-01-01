@@ -45,6 +45,8 @@ def check_file(file: BinaryIO, file_type: str = "") -> None:
     start = file.read(_START)
     if not start:
         raise InvalidFile("The file is empty.")
+    if start.startswith((b"\xff\xfe", b"\xfe\xff")):
+        start = start.decode("utf-16", errors="ignore").encode()
     text = start.removeprefix(b"\xef\xbb\xbf").lstrip()
     if file_type not in _PAGES and _PAGE.match(text):
         title = _TITLE.search(text)
@@ -52,8 +54,7 @@ def check_file(file: BinaryIO, file_type: str = "") -> None:
         name = " ".join(name.split())
         about = f" titled “{name}”" if name else ""
         raise InvalidFile(f"A web page{about} came instead of the file.")
-    is_utf_16 = start.startswith((b"\xff\xfe", b"\xfe\xff"))
-    expected = None if is_utf_16 else _STARTS.get(file_type)
+    expected = _STARTS.get(file_type)
     if (expected and not expected.match(text)) or (
         file_type in _ARCHIVES and not zipfile.is_zipfile(file)
     ):
