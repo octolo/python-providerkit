@@ -219,9 +219,9 @@ class BaseProviderAdmin(FallbackAdminMixin, AdminBoostModel):
     provider_origin_display.short_description = _("Origin")  # type: ignore[attr-defined]
 
     def change_fieldsets(self):
-        self.add_to_fieldset("Config", list(FIELDS_CONFIG_BASE.keys()))
-        self.add_to_fieldset("Packages", list(FIELDS_PACKAGE_BASE.keys()))
-        self.add_to_fieldset("Services", list(FIELDS_SERVICE_BASE.keys()))
+        self.add_to_fieldset(_("Config"), list(FIELDS_CONFIG_BASE.keys()))
+        self.add_to_fieldset(_("Packages"), list(FIELDS_PACKAGE_BASE.keys()))
+        self.add_to_fieldset(_("Services"), list(FIELDS_SERVICE_BASE.keys()))
 
     def get_fieldsets(self, request, obj=None):
         from django_providerkit.api import API_PROVIDER_FIELDS

@@ -1,4 +1,5 @@
 from django.conf import settings
+from django.utils.translation import gettext_lazy as _
 from django_boosted import AuditMixin, AuditUserField
 
 
@@ -27,8 +28,8 @@ class AuditField(AuditUserField):
 class AuditedModel(AuditMixin):
     """``AuditMixin`` for a package that ships its migrations."""
 
-    created_by = AuditField(mode="created")
-    updated_by = AuditField(mode="updated")
+    created_by = AuditField(verbose_name=_("created by"), mode="created")
+    updated_by = AuditField(verbose_name=_("updated by"), mode="updated")
 
     class Meta:
         abstract = True

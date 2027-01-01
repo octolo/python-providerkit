@@ -1,3 +1,5 @@
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import ngettext
 from django import forms
 from django.conf import settings
 from django.contrib import admin, messages
@@ -73,12 +75,12 @@ def _trial_column(name):
 
 class ApiAccountForm(forms.ModelForm):
     secret = forms.CharField(
-        label="Key",
+        label=_("Key"),
         required=False,
         strip=True,
         widget=forms.PasswordInput(attrs={"autocomplete": "new-password"}),
     )
-    forget_secret = forms.BooleanField(label="Forget the key", required=False)
+    forget_secret = forms.BooleanField(label=_("Forget the key"), required=False)
 
     class Meta:
         model = ApiAccount
@@ -88,17 +90,19 @@ class ApiAccountForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         if "secret" in self.fields:  # Not for someone who can only look.
             self.fields["secret"].help_text = (
-                "A key is recorded. It is never shown: leave this empty to keep it."
+                _("A key is recorded. It is never shown: leave this empty to keep it.")
                 if self.instance.has_secret
-                else "Kept encrypted and never shown again. For a user name and a password, type "
-                "name:password."
+                else _(
+                    "Kept encrypted and never shown again. For a user name and a password, "
+                    "type name:password."
+                )
             )
 
     def clean(self):
         data = super().clean()
         typed, forgotten = data.get("secret"), data.get("forget_secret")
         if typed and data.get("auth_kind") == ApiSource.Authentication.NONE:
-            self.add_error("auth_kind", "Choose how to send the key.")
+            self.add_error("auth_kind", _("Choose how to send the key."))
         url = self._source_url()
         if self.instance.has_secret and url and not typed and not forgotten:
             try:
@@ -242,7 +246,9 @@ class ServiceRuleInline(admin.TabularInline):
 class DescriptionForm(forms.Form):
     description = forms.JSONField(
         widget=forms.Textarea(attrs={"rows": 24, "cols": 100}),
-        help_text="What “Export” gives. A source with the same name is replaced and keeps its accounts.",
+        help_text=_(
+            "What “Export” gives. A source with the same name is replaced and keeps its accounts."
+        ),
     )
 
 
@@ -309,8 +315,8 @@ class ApiSourceAdmin(DescriptionAdmin):
             "code", "display_name", "publisher", "license", "license_url", "citation", "site_url",
             "documentation_url", "models", "base",
         ]}),
-        ("Request", {"fields": ["url", "format", ("delimiter", "encoding"), "records", "pause"]}),
-        ("Pages", {"fields": [
+        (_("Request"), {"fields": ["url", "format", ("delimiter", "encoding"), "records", "pause"]}),
+        (_("Pages"), {"fields": [
             "pagination_kind", "pagination_param", "pagination_start",
             ("pagination_size_param", "pagination_size"), "pagination_path", "pagination_total",
         ]}),
@@ -373,17 +379,17 @@ class ApiSourceAdmin(DescriptionAdmin):
     def trial_number(self, obj):
         return obj.number
 
-    @admin.display(description="Problem")
+    @admin.display(description=_("Problem"))
     def trial_problem(self, obj):
         return obj.problem
 
-    @admin_boost_view("list", "Try", requires_object=True, permission="change")
+    @admin_boost_view("list", _("Try"), requires_object=True, permission="change")
     def try_view(self, request, obj):
         """Ask for the first answer and show its records. Nothing is recorded."""
         trial, error = self._trial(obj)
         if error:
             messages.error(request, error)
-            return _trial_list([], [self.trial_number], "Try")
+            return _trial_list([], [self.trial_number], _("Try"))
         columns = list(obj.fields.values_list("name", flat=True))
         extras = self.explain_trial(obj, trial.items)
         more = list(
@@ -405,59 +411,66 @@ class ApiSourceAdmin(DescriptionAdmin):
                     else extra.get("problem") or "",
                 )
             )
-        page = (
-            "one page only, "
-            if obj.pagination_kind != ApiSource.Pagination.NONE
-            else ""
-        )
         found = trial.found
-        messages.info(
-            request,
-            f"The first answer, {page}holds {found} record{'' if found == 1 else 's'}. "
-            f"The rules skip {trial.skipped} of them. Nothing was recorded.",
-        )
+        if obj.pagination_kind == ApiSource.Pagination.NONE:
+            text = ngettext(
+                "The first answer holds %(found)s record. The rules skip %(skipped)s "
+                "of them. Nothing was recorded.",
+                "The first answer holds %(found)s records. The rules skip %(skipped)s "
+                "of them. Nothing was recorded.",
+                found,
+            )
+        else:
+            text = ngettext(
+                "The first answer, one page only, holds %(found)s record. The rules "
+                "skip %(skipped)s of them. Nothing was recorded.",
+                "The first answer, one page only, holds %(found)s records. The rules "
+                "skip %(skipped)s of them. Nothing was recorded.",
+                found,
+            )
+        messages.info(request, text % {"found": found, "skipped": trial.skipped})
         display = [
             self.trial_number,
             *(_trial_column(name) for name in columns + more),
             self.trial_problem,
         ]
-        return _trial_list(rows, display, "Try")
+        return _trial_list(rows, display, _("Try"))
 
-    @admin.display(description="Path")
+    @admin.display(description=_("Path"))
     def trial_path(self, obj):
         return obj.path
 
-    @admin.display(description="Value")
+    @admin.display(description=_("Value"))
     def trial_value(self, obj):
         return obj.value
 
-    @admin_boost_view("list", "Paths", requires_object=True, permission="change")
+    @admin_boost_view("list", _("Paths"), requires_object=True, permission="change")
     def paths_view(self, request, obj):
         """Show every path of the first record, to copy into the fields."""
         trial, error = self._trial(obj)
         if error:
             messages.error(request, error)
-            return _trial_list([], [self.trial_path], "Paths")
+            return _trial_list([], [self.trial_path], _("Paths"))
         rows = [
             _trial_row(index, path=path, value=value)
             for index, (path, value) in enumerate(trial.paths, start=1)
         ]
         return _trial_list(
-            rows, [self.trial_path, self.trial_value], "Paths of the first record"
+            rows, [self.trial_path, self.trial_value], _("Paths of the first record")
         )
 
-    @admin_boost_view("json", "Export", requires_object=True, dropdown=True)
+    @admin_boost_view("json", _("Export"), requires_object=True, dropdown=True)
     def export_view(self, request, obj):
         return JsonResponse(
             self.export_source(obj),
             json_dumps_params={"indent": 2, "ensure_ascii": False},
         )
 
-    @admin_boost_link("Fallback")
+    @admin_boost_link(_("Fallback"))
     def fallback_link(self, request, obj):
         return fallback_url(self, request, obj.code)
 
-    @admin_boost_view("adminform", "Add from a description", permission="add")
+    @admin_boost_view("adminform", _("Add from a description"), permission="add")
     def load_view(self, request, form=None):
         if form is None:
             return {"form": DescriptionForm()}
@@ -467,7 +480,7 @@ class ApiSourceAdmin(DescriptionAdmin):
             and ApiSource.objects.filter(code=data.get("name")).first()
         )
         if known and not self.has_change_permission(request, known):
-            form.add_error(None, "You cannot replace this source.")
+            form.add_error(None, _("You cannot replace this source."))
             return {"form": form}
         try:
             source = self.load_source(data)
@@ -476,7 +489,10 @@ class ApiSourceAdmin(DescriptionAdmin):
                 "description", getattr(error, "messages", None) or str(error)
             )
             return {"form": form}
-        messages.success(request, f"{source}: recorded. Try it before using it.")
+        messages.success(
+            request,
+            _("%(source)s: recorded. Try it before using it.") % {"source": source},
+        )
         name = "admin:django_providerkit_apisource_change"
         return {
             "redirect_url": reverse(
@@ -496,8 +512,8 @@ class ApiServiceAdmin(DescriptionAdmin):
     ]
     fieldsets = [
         (None, {"fields": ["source", "name", "url", "result", "value", "hook"]}),
-        ("Request", {"fields": ["format", ("delimiter", "encoding"), "records", "pause"]}),
-        ("Pages", {"fields": [
+        (_("Request"), {"fields": ["format", ("delimiter", "encoding"), "records", "pause"]}),
+        (_("Pages"), {"fields": [
             "pagination_kind", "pagination_param", "pagination_start",
             ("pagination_size_param", "pagination_size"), "pagination_path", "pagination_total",
         ]}),
@@ -519,16 +535,16 @@ class ApiServiceAdmin(DescriptionAdmin):
     def trial_number(self, obj):
         return obj.number
 
-    @admin.display(description="Problem")
+    @admin.display(description=_("Problem"))
     def trial_problem(self, obj):
         return obj.problem
 
-    @admin_boost_view("list", "Try", requires_object=True, permission="change")
+    @admin_boost_view("list", _("Try"), requires_object=True, permission="change")
     def try_view(self, request, obj):
         trial, error = self._trial(obj)
         if error:
             messages.error(request, error)
-            return _trial_list([], [self.trial_number], "Try")
+            return _trial_list([], [self.trial_number], _("Try"))
         columns = list(obj.fields.values_list("name", flat=True))
         rows = [
             _trial_row(
@@ -544,26 +560,28 @@ class ApiServiceAdmin(DescriptionAdmin):
             *(_trial_column(name) for name in columns),
             self.trial_problem,
         ]
-        return _trial_list(rows, display, f"Try {obj.name}")
+        return _trial_list(rows, display, _("Try %(name)s") % {"name": obj.name})
 
-    @admin.display(description="Path")
+    @admin.display(description=_("Path"))
     def trial_path(self, obj):
         return obj.path
 
-    @admin.display(description="Value")
+    @admin.display(description=_("Value"))
     def trial_value(self, obj):
         return obj.value
 
-    @admin_boost_view("list", "Paths", requires_object=True, permission="change")
+    @admin_boost_view("list", _("Paths"), requires_object=True, permission="change")
     def paths_view(self, request, obj):
         trial, error = self._trial(obj)
         if error:
             messages.error(request, error)
-            return _trial_list([], [self.trial_path], "Paths")
+            return _trial_list([], [self.trial_path], _("Paths"))
         rows = [
             _trial_row(index, path=path, value=value)
             for index, (path, value) in enumerate(trial.paths, start=1)
         ]
         return _trial_list(
-            rows, [self.trial_path, self.trial_value], f"Paths of {obj.name}"
+            rows,
+            [self.trial_path, self.trial_value],
+            _("Paths of %(name)s") % {"name": obj.name},
         )

@@ -1,6 +1,7 @@
 from typing import Any
 
 from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_noop
 from django.utils.text import format_lazy
 from providerkit.kit import FIELDS_PROVIDER_BASE
 from providerkit.kit.config import FIELDS_CONFIG_BASE
@@ -18,6 +19,37 @@ FIELDS_PROVIDERKIT = {
     **FIELDS_PACKAGE_BASE,
     **FIELDS_SERVICE_BASE,
 }
+
+#: The labels of ``providerkit``, which does not depend on Django. They are repeated here for
+#: ``makemessages``, which only finds texts written out in this package.
+PROVIDERKIT_TEXTS = (
+    gettext_noop("Name"),
+    gettext_noop("Provider name"),
+    gettext_noop("Display Name"),
+    gettext_noop("Provider display name"),
+    gettext_noop("Description"),
+    gettext_noop("Provider description"),
+    gettext_noop("Priority"),
+    gettext_noop("Provider priority"),
+    gettext_noop("Config status"),
+    gettext_noop("Config prefix"),
+    gettext_noop("Config keys"),
+    gettext_noop("Missing config keys"),
+    gettext_noop("Is config ready"),
+    gettext_noop("Config count"),
+    gettext_noop("Number of configurations"),
+    gettext_noop("Package status"),
+    gettext_noop("Required packages"),
+    gettext_noop("Missing packages"),
+    gettext_noop("Are packages installed"),
+    gettext_noop("Service status"),
+    gettext_noop("Missing services"),
+    gettext_noop("Services"),
+    gettext_noop("Are services implemented"),
+    gettext_noop("Service name"),
+    gettext_noop("Service fields"),
+    gettext_noop("Service description"),
+)
 
 
 class ServiceProviderModel(VirtualModel):

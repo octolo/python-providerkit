@@ -67,6 +67,20 @@ A provider can declare what replaces its source when it cannot be reached (see `
 - Seeing the screen needs the `view_fallbackfile` or `change_fallbackfile` permission. Depositing a file needs `change_fallbackfile`.
 - The files go to the default storage of the project. If the media files are public and these must not be, declare a private storage named `providerkit_fallbacks` in `STORAGES`.
 
+## Translations
+
+The admin texts are in English, with a French translation. Django chooses the language as usual, from `LANGUAGE_CODE` or `LocaleMiddleware`.
+
+After changing a text, update the translation with gettext installed, fill in the new entries of `django.po`, then compile it:
+
+```bash
+cd src/django_providerkit
+django-admin makemessages -l fr --add-location file --no-wrap --no-obsolete
+django-admin compilemessages
+```
+
+The labels that come from `providerkit` are listed in `models/define.py`, because that package does not depend on Django. The errors it raises about a description stay in English.
+
 ## License
 
 MIT

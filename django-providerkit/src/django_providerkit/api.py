@@ -7,39 +7,42 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from typing import Any
 
+from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_noop
+
 _configured_codes: ContextVar[frozenset[str] | None] = ContextVar(
     "django_providerkit_configured_codes", default=None
 )
 
 API_PROVIDER_FIELDS = {
     "publisher": {
-        "label": "Publisher",
-        "description": "Who publishes the API",
+        "label": gettext_noop("Publisher"),
+        "description": gettext_noop("Who publishes the API"),
         "format": "str",
     },
     "license": {
-        "label": "License",
-        "description": "Conditions for using the data",
+        "label": gettext_noop("License"),
+        "description": gettext_noop("Conditions for using the data"),
         "format": "str",
     },
     "license_url": {
-        "label": "License URL",
-        "description": "Address of the license",
+        "label": gettext_noop("License URL"),
+        "description": gettext_noop("Address of the license"),
         "format": "str",
     },
     "citation": {
-        "label": "Citation",
-        "description": "Credit to show with the data",
+        "label": gettext_noop("Citation"),
+        "description": gettext_noop("Credit to show with the data"),
         "format": "str",
     },
     "site_url": {
-        "label": "Site URL",
-        "description": "Where to find the data again",
+        "label": gettext_noop("Site URL"),
+        "description": gettext_noop("Where to find the data again"),
         "format": "str",
     },
     "documentation_url": {
-        "label": "Documentation URL",
-        "description": "Address of the API documentation",
+        "label": gettext_noop("Documentation URL"),
+        "description": gettext_noop("Address of the API documentation"),
         "format": "str",
     },
 }
@@ -104,8 +107,8 @@ def attach_api_admin_menu() -> None:
 
     from django_providerkit.sources import ApiSource
 
-    ApiSource._meta.verbose_name = "Provider"
-    ApiSource._meta.verbose_name_plural = "Providers"
+    ApiSource._meta.verbose_name = _("Provider")
+    ApiSource._meta.verbose_name_plural = _("Providers")
     model_admin = admin.site._registry.get(ApiSource)
     if model_admin is None or getattr(model_admin, "_providerkit_changelist", False):
         return

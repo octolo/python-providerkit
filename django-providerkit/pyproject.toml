@@ -63,7 +63,7 @@ include = ["django_providerkit*"]
 exclude = ["tests*"]
 
 [tool.setuptools.package-data]
-django_providerkit = ["templates/**/*.html"]
+django_providerkit = ["templates/**/*.html", "locale/**/*"]
 
 [tool.mypy]
 ignore_missing_imports = true
